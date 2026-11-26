@@ -23,6 +23,7 @@ On a project page you enter up to 20 cost lines (each linked to a work item, wit
 - **A proof, not just a number.** Each shortfall comes with one sentence you can check: "Program coordinator wages, Cooking instructor fees, Hall rental and Flyers and outreach need CAD 19,500.00, but the only pots allowed to pay for them (Example city grant and Example foundation grant) hold CAD 18,000.00 in total, so CAD 1,500.00 cannot be covered."
 - **Why a pot with money left cannot help.** For the same example, the equipment fund still has CAD 1,500.00 but may only pay for equipment and supplies.
 - **What would close the gap.** The allocation is rerun with one rule relaxed at a time, for pots that still have money left and costs they cannot pay, and the best five are shown with the exact extra amount each would cover. Nothing changes until the funder agrees.
+- **A due date already in Jira.** Where a work item's due date differs from the planned date on the cost line, **Use due date** copies it in and reruns the check. The planned date is never filled in on its own. In the example, the hall rental work item is due June 15, 2027 and the cost is planned for May 31, 2027.
 - **From answer to Jira work.** A button beside each suggestion creates a work item such as "Ask Example equipment fund to also pay for Contractors costs (covers CAD 1,500.00)". Its description holds the proof sentence and the suggested change, and the page links to it.
 - **Receipts.** Saving a receipt records the exact inputs, the result, the date and who saved it. Later edits are compared with the latest receipt, change by change, with the effect on the amount covered.
 - **On each work item,** a panel shows the cost lines linked to it, how the latest receipt pays for them, and whether the plan has changed since.
@@ -59,7 +60,7 @@ Everything in the example is made up and labelled as such: Load example creates 
 
 ## What's next
 
-- Read due dates from work items to propose planned dates, instead of only pointing out differences.
+- Let a project define its own cost categories, instead of the ten fixed ones in this version.
 - More cost categories and categories defined per project.
 - Matching requirements and cash flow timing, which the version here does not model.
 - Talk to program coordinators and finance leads who plan in Jira and change what does not fit how they work.
@@ -70,15 +71,15 @@ Atlassian Forge, Jira Cloud REST API, Forge UI Kit (`@forge/react`), Forge key v
 
 ## Try it
 
-Install with the installation link on a Jira Cloud site and follow the judge steps below. To run the engine without Jira, clone the repository, run `npm ci`, `npm test` and `npm run demo` (Node 22 or newer).
+Install with the installation link on a Jira Cloud site and follow the judge steps below. To run the engine without Jira, clone the repository, run `npm ci`, `npm test` and `npm run demo` (Node 22 or 24).
 
 ### Instructions for judges
 
 1. Open the installation link, choose your site, and install on **Jira**. Approve the requested access.
 2. Open any Jira project where you are a project administrator, then open **FundRoute** in the project's navigation. It may be under **More**.
-3. Press **Load example**. It creates six work items labelled `fundroute-example` (safe to delete afterwards) and a made up plan.
+3. Press **Load example**. It creates six work items labelled `fundroute-example` where the project allows labels (safe to delete afterwards) and a made up plan. The Result tab opens with the check already run.
 4. The **Result** tab shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00, and which rule change would close the gap.
 5. Under **What would close the gap**, press **Create follow-up work item** to turn a suggestion into a Jira work item.
 6. Edit any cost or funding pot and press **Check plan**. Save the plan and a receipt to see the comparison with the earlier receipt, and open a linked work item to see the **FundRoute funding** panel.
 
-No other configuration is needed. The app has no settings page and connects to nothing outside Jira.
+You need to be a project administrator with permission to create work items, in a project whose create screen has no other required fields besides a summary (and, optionally, labels and due date). A new team-managed project is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.

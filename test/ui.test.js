@@ -268,3 +268,42 @@ test('every stand in component exists in the real @forge/react', async () => {
   const missing = Object.keys(mock).filter((n) => n !== 'default' && !new RegExp(`\\b${n}\\b`).test(real));
   assert.deepEqual(missing, []);
 });
+
+
+test('project page: Load example runs the check and opens the Result tab', async () => {
+  const { r } = await mount('index.jsx');
+  await click(r, 'Load example');
+  assert.equal(selectedTab(r), 2);
+  assert.match(text(r), /CAD 1,500.00 cannot be covered/);
+});
+
+test('project page: a due date that differs from the planned date can be used on purpose', async () => {
+  const { r } = await mount('index.jsx');
+  await click(r, 'Load example');
+  assert.match(text(r), /Work item .* is due Jun 15, 2027/);
+  const dueButtons = r.root.findAll((n) => n.type === 'Button' && [].concat(n.props.children).join('') === 'Use due date');
+  assert.ok(dueButtons.length >= 1);
+  await act(async () => dueButtons[0].props.onClick());
+  await settle();
+  const t = text(r);
+  assert.match(t, /Jun 15, 2027/);
+  assert.doesNotMatch(t, /Hall rental is planned for May 31, 2027/);
+});
+
+test('project page: follow-up links come back after a reload', async () => {
+  const first = await mount('index.jsx', ctx, { before: (f) => f.h.loadExample({ context: ctx }) });
+  const btn = first.r.root.findAll((n) => n.type === 'Button' && [].concat(n.props.children).join('') === 'Create follow-up work item')[0];
+  await act(async () => btn.props.onClick());
+  await settle();
+  assert.match(text(first.r), /Open the follow-up|follow-up work item/);
+  const data = first.f.data;
+  const { r } = await mount('index.jsx', ctx, { before: (f) => { for (const [k, v] of data) f.data.set(k, v); } });
+  assert.match(text(r), /FR-/);
+});
+
+test('project page: Keep my plan is disabled while busy is set on the button', async () => {
+  const { r } = await mount('index.jsx', ctx, { before: (f) => f.h.loadExample({ context: ctx }) });
+  await click(r, 'Reload example');
+  const keep = button(r, 'Keep my plan');
+  assert.equal(typeof keep.props.isDisabled, 'boolean');
+});

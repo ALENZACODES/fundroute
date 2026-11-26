@@ -1,7 +1,7 @@
 // The app's backend logic, written against two small interfaces so it can be tested offline:
 //   store: { get(key), set(key, value), delete(key) }  (Forge KVS in production)
 //   jira:  { permissions(projectKey), getIssues(keys), (Jira REST as the signed in user)
-//            findExampleIssues(projectKey), createWorkItems(projectKey, [{ summary, text, label? }]) }
+//            findExampleIssues(projectKey), createWorkItems(projectKey, [{ summary, text, label?, dueDate? }]) }
 import {
   CATEGORIES,
   MAX_COSTS,
@@ -147,6 +147,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         canEditFunds: Boolean(perms.ADMINISTER_PROJECTS),
         canCreateItems: Boolean(perms.CREATE_ISSUES),
         receipts,
+        followUps: (await store.get(followUpsKey(project.id))) || {},
       };
     },
 
@@ -227,12 +228,18 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       }
       const toCreate = EXAMPLE_ISSUES.filter((it) => !keys[it.ref]);
       if (toCreate.length) {
-        const made = await jira.createWorkItems(project.key, toCreate.map((it) => ({
-          summary: it.summary, text: 'Made up example work item created by FundRoute. Safe to delete.', label: EXAMPLE_LABEL,
+        const { keys: made, error } = await jira.createWorkItems(project.key, toCreate.map((it) => ({
+          summary: it.summary,
+          text: 'Made up example work item created by FundRoute. Safe to delete.',
+          label: EXAMPLE_LABEL,
+          dueDate: it.dueDate,
         })));
-        toCreate.forEach((it, n) => { keys[it.ref] = made[n]; });
+        toCreate.forEach((it, n) => { if (made[n]) keys[it.ref] = made[n]; });
+        await store.set(exampleKey(project.id), keys);
+        if (error) throw error;
+      } else {
+        await store.set(exampleKey(project.id), keys);
       }
-      await store.set(exampleKey(project.id), keys);
       const { plan } = normalizePlan(examplePlan((ref) => keys[ref]));
       await store.set(planKey(project.id), plan);
       return { plan, created: toCreate.length, reused: EXAMPLE_ISSUES.length - toCreate.length };
@@ -258,10 +265,15 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         ...out.result.groups.map((g) => g.sentence),
         `Suggested change: ${repair.sentence}`,
         'Nothing changes in FundRoute until the funder agrees and the plan is edited.',
-        `Made from the FundRoute plan with fingerprint ${out.fingerprint}.`,
+        `Made from the FundRoute saved check of ${friendlyDate(now().slice(0, 10))}.`,
       ].join(' ');
-      const [key] = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]);
-      const entries = Object.entries({ ...memo, [memoKey]: { key, title: repair.title } }).slice(-MAX_FOLLOW_UPS);
+      const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]);
+      if (created.error) throw created.error;
+      const key = created.keys[0];
+      const next = { ...memo };
+      delete next[memoKey];
+      next[memoKey] = { key, title: repair.title };
+      const entries = Object.entries(next).slice(-MAX_FOLLOW_UPS);
       await store.set(followUpsKey(project.id), Object.fromEntries(entries));
       return { key, title: repair.title, reused: false };
     },

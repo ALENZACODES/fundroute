@@ -98,6 +98,8 @@ export function allocationRows(out) {
       issueStatus: c.issueKey ? issues[c.issueKey]?.status || '' : '',
       category: c.category,
       date: friendlyDate(c.date),
+      costId: c.id,
+      dueDate: dueNotes.get(c.id) || '',
       dueNote: dueNotes.has(c.id) ? `Work item ${c.issueKey} is due ${friendlyDate(dueNotes.get(c.id))}` : '',
       amount: formatCents(c.amountCents),
       paidBy: paid.map((a) => `${fundName.get(a.fundId)} ${formatCents(a.cents)}`).join(' + ') || 'nothing',

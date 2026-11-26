@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ForgeReconciler, {
   Box,
   Button,
@@ -38,6 +38,7 @@ import {
   deltaText,
   errorsFor,
   formatCents,
+  friendlyDate,
   friendlyDateTime,
   fromDraft,
   fundRows,
@@ -75,7 +76,7 @@ function Field({ id, label, error, children }) {
   );
 }
 
-function CostsEditor({ draft, setDraft, categories, errors, disabled, limit }) {
+function CostsEditor({ draft, setDraft, categories, errors, disabled, limit, dateNotes, onUseDueDate }) {
   const update = (id, patch) => setDraft({ ...draft, costs: draft.costs.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
   const remove = (id) => setDraft({ ...draft, costs: draft.costs.filter((c) => c.id !== id) });
   return (
@@ -83,6 +84,7 @@ function CostsEditor({ draft, setDraft, categories, errors, disabled, limit }) {
       <Text>Each cost line is a planned expense, linked to the work item it belongs to.</Text>
       {draft.costs.map((c, i) => {
         const e = errorsFor(errors, `cost ${i + 1}`);
+        const due = (dateNotes || []).find((n) => n.costId === c.id);
         return (
           <Box key={c.id} padding="space.150" backgroundColor="color.background.neutral.subtle" xcss={card}>
             <Inline space="space.150" shouldWrap alignBlock="start">
@@ -98,6 +100,13 @@ function CostsEditor({ draft, setDraft, categories, errors, disabled, limit }) {
               <Field id={`planned-date-${c.id}`} label="Planned date" error={e.date}>
                 <DatePicker id={`planned-date-${c.id}`} value={c.date} isDisabled={disabled} onChange={(v) => update(c.id, { date: v })} />
               </Field>
+              {due ? (
+                <Box paddingBlockStart="space.300">
+                  <Button appearance="subtle" isDisabled={disabled} onClick={() => onUseDueDate(c.id, due.dueDate)}>
+                    {`Use due date (${friendlyDate(due.dueDate)})`}
+                  </Button>
+                </Box>
+              ) : null}
               <Field id={`amount-cad-${c.id}`} label="Amount (CAD)" error={e.amount}>
                 <Textfield id={`amount-cad-${c.id}`} value={c.amount} isDisabled={disabled} width={140} placeholder="12000" onChange={(ev) => update(c.id, { amount: ev.target.value })} />
               </Field>
@@ -171,7 +180,7 @@ function IssueLink({ siteUrl, issueKey }) {
   return <Link href={`${siteUrl || ''}/browse/${issueKey}`}>{issueKey}</Link>;
 }
 
-function Result({ out, siteUrl, canCreate, followUps, onFollowUp, busy }) {
+function Result({ out, siteUrl, canCreate, canEditCosts, followUps, onFollowUp, onUseDueDate, busy }) {
   const [costId, setCostId] = useState(null);
   if (!out) return <Text>Press Check plan to see whether the funding rules can cover every cost.</Text>;
   const h = headline(out);
@@ -243,7 +252,13 @@ function Result({ out, siteUrl, canCreate, followUps, onFollowUp, busy }) {
               { key: 'l', content: x.label },
               { key: 'i', content: <Stack space="space.0"><IssueLink siteUrl={siteUrl} issueKey={x.issueKey} />{x.issueStatus ? <Text size="small">{x.issueStatus}</Text> : null}</Stack> },
               { key: 'c', content: x.category },
-              { key: 'd', content: x.dueNote ? <Stack space="space.0"><Text>{x.date}</Text><Text size="small">{x.dueNote}</Text></Stack> : x.date },
+              { key: 'd', content: x.dueNote ? (
+                <Stack space="space.0">
+                  <Text>{x.date}</Text>
+                  <Text size="small">{x.dueNote}</Text>
+                  {canEditCosts && onUseDueDate ? <Button appearance="subtle" isDisabled={Boolean(busy)} onClick={() => onUseDueDate(x.costId, x.dueDate)}>Use due date</Button> : null}
+                </Stack>
+              ) : x.date },
               { key: 'a', content: x.amount },
               { key: 'p', content: x.paidBy },
               { key: 's', content: x.short ? <Lozenge appearance="removed">{x.short}</Lozenge> : <Lozenge appearance="success">covered</Lozenge> },
@@ -340,11 +355,13 @@ function App() {
   const [tab, setTab] = useState(0);
   const [followUps, setFollowUps] = useState({});
   const [confirmReload, setConfirmReload] = useState(false);
+  const pickedTab = useRef(false);
 
   const load = async () => {
     const s = await call('getState');
     setState(s);
     setDraft(toDraft(s.plan));
+    if (s.followUps) setFollowUps(s.followUps);
     return s;
   };
 
@@ -354,7 +371,7 @@ function App() {
       .then(async (s) => {
         if (s.plan.costs.length && s.plan.funds.length) {
           setOut(await call('run', {}));
-          setTab(2);
+          if (!pickedTab.current) setTab(2);
         }
       })
       .catch((e) => setError(e.message));
@@ -403,6 +420,16 @@ function App() {
     setOut(await call('run', {}));
     setTab(3);
   });
+  const useDueDate = (costId, dueDate) => {
+    const next = { ...draft, costs: draft.costs.map((c) => (c.id === costId ? { ...c, date: dueDate } : c)) };
+    setDraft(next);
+    act('check', async () => {
+      const res = await call('run', { plan: fromDraft(next) });
+      setOut(res);
+      setTab(2);
+    });
+  };
+
   const example = () => act('example', async () => {
     // Replacing a plan that has content takes a second click.
     if (!empty && !confirmReload) {
@@ -441,12 +468,12 @@ function App() {
         <Button onClick={() => setDraft(saved)} isDisabled={Boolean(busy) || !dirty}>Discard changes</Button>
         <Button onClick={receipt} isDisabled={Boolean(busy) || dirty || empty || !state.canEditCosts}>Save receipt</Button>
         {!empty && state.canEditFunds ? <Button appearance={confirmReload ? 'warning' : 'subtle'} onClick={example} isDisabled={Boolean(busy)}>{confirmReload ? 'Replace my plan with the example' : 'Reload example'}</Button> : null}
-        {confirmReload ? <Button appearance="subtle" onClick={() => setConfirmReload(false)}>Keep my plan</Button> : null}
+        {confirmReload ? <Button appearance="subtle" isDisabled={Boolean(busy)} onClick={() => setConfirmReload(false)}>Keep my plan</Button> : null}
       </ButtonGroup>
       {confirmReload ? <Text>Reloading the example replaces the plan saved for this project. Saved receipts are kept.</Text> : null}
       {dirty ? <Text size="small">Check plan works on unsaved changes. Receipts are only saved from a saved plan.</Text> : null}
 
-      <Tabs id="fundroute-tabs" selected={tab} onChange={setTab}>
+      <Tabs id="fundroute-tabs" selected={tab} onChange={(i) => { pickedTab.current = true; setTab(i); }}>
         <TabList>
           <Tab>{`Costs (${draft.costs.length})`}</Tab>
           <Tab>{`Funding pots (${draft.funds.length})`}</Tab>
@@ -455,7 +482,7 @@ function App() {
         </TabList>
         <TabPanel>
           <Box paddingBlock="space.200">
-            <CostsEditor draft={draft} setDraft={setDraft} categories={state.categories} errors={errors} disabled={!state.canEditCosts} limit={state.limits.costs} />
+            <CostsEditor draft={draft} setDraft={setDraft} categories={state.categories} errors={errors} disabled={!state.canEditCosts} limit={state.limits.costs} dateNotes={out?.dateNotes} onUseDueDate={useDueDate} />
           </Box>
         </TabPanel>
         <TabPanel>
@@ -466,7 +493,7 @@ function App() {
         </TabPanel>
         <TabPanel>
           <Box paddingBlock="space.200">
-            <Result out={out} siteUrl={siteUrl} canCreate={state.canCreateItems} followUps={followUps} onFollowUp={followUp} busy={busy} />
+            <Result out={out} siteUrl={siteUrl} canCreate={state.canCreateItems} canEditCosts={state.canEditCosts} followUps={followUps} onFollowUp={followUp} onUseDueDate={useDueDate} busy={busy} />
           </Box>
         </TabPanel>
         <TabPanel>

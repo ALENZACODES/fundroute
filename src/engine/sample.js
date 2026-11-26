@@ -8,7 +8,7 @@ export const EXAMPLE_ISSUES = [
   { ref: 'instructor', summary: 'Example: book cooking instructors for the spring sessions' },
   { ref: 'equipment', summary: 'Example: buy kitchen equipment' },
   { ref: 'supplies', summary: 'Example: order food supplies for the sessions' },
-  { ref: 'venue', summary: 'Example: rent the hall for the final showcase' },
+  { ref: 'venue', summary: 'Example: rent the hall for the final showcase', dueDate: '2027-06-15' },
   { ref: 'outreach', summary: 'Example: print flyers and run outreach' },
 ];
 

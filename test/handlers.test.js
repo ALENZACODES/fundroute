@@ -205,6 +205,8 @@ test('a suggested change becomes a work item written by the server, once per sug
   assert.match(item.text, /Hall rental need CAD 600.00|No funding pot is allowed to pay for Hall rental/);
   assert.match(item.text, /Suggested change: If Hall rental \(FR-1\) is moved to May 31, 2027/);
   assert.match(item.text, /Nothing changes in FundRoute until the funder agrees/);
+  assert.match(item.text, /Made from the FundRoute saved check of /);
+  assert.doesNotMatch(item.text, /fingerprint/);
   const again = await h.createFollowUp({ context: ctx, payload: { plan: shortPlan(), repairKey: repair.key } });
   assert.deepEqual([again.key, again.reused], [made.key, true]);
   assert.equal(created.length, 1);
@@ -265,4 +267,40 @@ test('errors reach the page as messages, never as stack traces', async () => {
   const res = await safe(h.getState)({ context: {} });
   assert.deepEqual(res, { ok: false, error: 'Open FundRoute from a Jira project.', details: null });
   assert.equal((await safe(async () => 5)({})).data, 5);
+});
+
+
+test('example keys made before a later create failure are remembered', async () => {
+  const { h, jira, store, created } = fakes();
+  const { UserError } = await import('../src/resolvers/errors.js');
+  jira.createError = new UserError('Jira said: Field "Team" is required.');
+  jira.createErrorAfter = 2;
+  const res = await safe(h.loadExample)({ context: ctx });
+  assert.equal(res.ok, false);
+  assert.equal(created.length, 2);
+  assert.equal(Object.keys((await store.get('example:10000')) || {}).length, 2);
+  jira.createError = null;
+  const again = await h.loadExample({ context: ctx });
+  assert.equal(again.reused, 2);
+  assert.equal(again.created, 4);
+});
+
+test('the example hall rental has a due date that differs from its planned date', async () => {
+  const { h } = fakes();
+  await h.loadExample({ context: ctx });
+  const out = await h.run({ context: ctx, payload: {} });
+  const note = out.dateNotes.find((n) => n.costId === 'c5');
+  assert.ok(note);
+  assert.equal(note.plannedDate, '2027-05-31');
+  assert.equal(note.dueDate, '2027-06-15');
+});
+
+test('saved follow-up links are returned in getState so they show after a reload', async () => {
+  const { h } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  const out = await h.run({ context: ctx, payload: { plan: shortPlan() } });
+  const repair = out.repairs.find((r) => r.kind === 'cost date') || out.repairs[0];
+  const made = await h.createFollowUp({ context: ctx, payload: { plan: shortPlan(), repairKey: repair.key } });
+  const s = await h.getState({ context: ctx });
+  const slot = s.followUps[`${repair.key}|${out.fingerprint}`];
+  assert.equal(slot.key, made.key);
 });

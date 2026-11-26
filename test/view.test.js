@@ -38,7 +38,9 @@ test('headline wording for each state', () => {
 
 test('comparison and delta sentences', () => {
   assert.equal(comparisonText(null), 'No receipt saved yet.');
-  assert.equal(comparisonText({ current: true, savedAt: '2026-12-01T15:04:00.000Z' }), 'Matches the receipt saved Dec 1, 2026, 15:04 UTC.');
+  const saved = comparisonText({ current: true, savedAt: '2026-12-01T15:04:00.000Z' });
+  assert.match(saved, /^Matches the receipt saved Dec 1, 2026, \d{2}:\d{2} \S/);
+  assert.doesNotMatch(saved, /15:04 UTC/);
   assert.equal(deltaText({ allocatedCents: 0, shortfallCents: 0 }), 'Same result as that receipt.');
 });
 
@@ -47,7 +49,10 @@ test('plain words for dates, states and statuses', () => {
   assert.equal(friendlyDate('2027-12-01'), 'Dec 1, 2027');
   assert.equal(friendlyDate(''), '');
   assert.equal(friendlyDate('not a date'), 'not a date');
-  assert.equal(friendlyDateTime('2026-12-01T15:04:00.000Z'), 'Dec 1, 2026, 15:04 UTC');
+  const stamp = friendlyDateTime('2026-12-01T15:04:00.000Z');
+  assert.match(stamp, /^Dec 1, 2026, \d{2}:\d{2} \S/);
+  assert.doesNotMatch(stamp, /15:04 UTC$/);
+  assert.notEqual(stamp.endsWith('UTC') && stamp.includes('15:04'), true);
   assert.deepEqual(['pays', 'blocked', 'unused', 'empty'].map(stateLabel), ['Pays', 'Not allowed', 'Allowed, not needed', 'Allowed, no money left']);
   assert.deepEqual(['funded', 'short'].map(statusLabel), ['Fully funded', 'Short']);
   assert.equal(groupTitle({ gapCents: 150_000 }), 'Why CAD 1,500.00 cannot be covered');

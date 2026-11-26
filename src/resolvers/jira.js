@@ -3,6 +3,10 @@
 import { asUser, route } from '@forge/api';
 import { EXAMPLE_LABEL } from '../engine/sample.js';
 import { UserError } from './errors.js';
+import { JIRA_PERMISSIONS } from './jira-const.js';
+
+export { JIRA_PERMISSIONS };
+export { JIRA_SEARCH_PATH } from './jira-const.js';
 
 async function json(res, what) {
   if (!res.ok) throw new Error(`${what} failed with status ${res.status}`);
@@ -12,7 +16,7 @@ async function json(res, what) {
 export const jira = {
   async permissions(projectKey) {
     const res = await asUser()
-      .requestJira(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=BROWSE_PROJECTS,EDIT_ISSUES,ADMINISTER_PROJECTS,CREATE_ISSUES`);
+      .requestJira(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=${JIRA_PERMISSIONS}`);
     const body = await json(res, 'Permission check');
     return Object.fromEntries(Object.entries(body.permissions || {}).map(([k, v]) => [k, Boolean(v.havePermission)]));
   },
@@ -48,46 +52,58 @@ export const jira = {
   },
 
   // Creates work items of the project's first ordinary type (Task if there is one). The project is read
-  // once. If Jira refuses the label because the project's create screen has no labels field, the item is
-  // created again without it. Any other refusal is passed on in Jira's own words.
+  // once. If Jira refuses the label or the due date because the project's create screen has no such
+  // field, that field is dropped and the item is created again. Any other refusal is passed on in
+  // Jira's own words. Keys made before a later failure are returned so the caller can remember them.
   async createWorkItems(projectKey, items) {
     const project = await json(await asUser().requestJira(route`/rest/api/3/project/${projectKey}`), 'Reading the project');
     const type = (project.issueTypes || []).find((t) => !t.subtask && t.name === 'Task') || (project.issueTypes || []).find((t) => !t.subtask);
     if (!type) throw new UserError('This project has no ordinary work item type to create items with.');
     const keys = [];
     for (const item of items) {
-      const create = (withLabel) => asUser().requestJira(route`/rest/api/3/issue`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          fields: {
-            project: { key: projectKey },
-            issuetype: { id: type.id },
-            summary: item.summary,
-            ...(withLabel && item.label ? { labels: [item.label] } : {}),
-            description: {
-              type: 'doc',
-              version: 1,
-              content: [{ type: 'paragraph', content: [{ type: 'text', text: item.text }] }],
-            },
-          },
-        }),
-      });
-      let res = await create(true);
-      if (res.status === 400 && item.label) {
-        const body = await res.json().catch(() => ({}));
-        if (body?.errors?.labels) res = await create(false);
-        else throw new UserError(jiraMessage(body, 'Jira did not accept the new work item.'));
+      try {
+        keys.push(await createOne(projectKey, type.id, item));
+      } catch (error) {
+        return { keys, error };
       }
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new UserError(jiraMessage(body, `Jira did not create the work item (status ${res.status}).`));
-      }
-      keys.push((await res.json()).key);
     }
-    return keys;
+    return { keys };
   },
 };
+
+async function createOne(projectKey, typeId, item) {
+  const dropped = new Set();
+  for (;;) {
+    const fields = {
+      project: { key: projectKey },
+      issuetype: { id: typeId },
+      summary: item.summary,
+      description: {
+        type: 'doc',
+        version: 1,
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: item.text }] }],
+      },
+    };
+    if (item.label && !dropped.has('labels')) fields.labels = [item.label];
+    if (item.dueDate && !dropped.has('duedate')) fields.duedate = item.dueDate;
+    const res = await asUser().requestJira(route`/rest/api/3/issue`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ fields }),
+    });
+    if (res.ok) return (await res.json()).key;
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 400 && body?.errors?.labels && item.label && !dropped.has('labels')) {
+      dropped.add('labels');
+      continue;
+    }
+    if (res.status === 400 && body?.errors?.duedate && item.dueDate && !dropped.has('duedate')) {
+      dropped.add('duedate');
+      continue;
+    }
+    throw new UserError(jiraMessage(body, `Jira did not create the work item (status ${res.status}).`));
+  }
+}
 
 function jiraMessage(body, fallback) {
   const parts = [...(body?.errorMessages || []), ...Object.values(body?.errors || {})].filter(Boolean);

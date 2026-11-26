@@ -20,9 +20,16 @@ export function friendlyDate(s) {
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
-// "2026-12-01T15:04:00.000Z" becomes "Dec 1, 2026, 15:04 UTC".
+// An ISO instant, shown in the viewer's local time with a zone name, for example
+// "Dec 1, 2026, 10:04 EST" for a Toronto user. A saved UTC instant is not shown
+// as a bare clock with the zone stripped.
 export function friendlyDateTime(iso) {
-  const day = String(iso || '').slice(0, 10);
-  if (!isDate(day)) return String(iso || '');
-  return `${friendlyDate(day)}, ${String(iso).slice(11, 16)} UTC`;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso || '');
+  const zone = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' })
+    .formatToParts(d)
+    .find((p) => p.type === 'timeZoneName')?.value || '';
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}, ${hh}:${mm}${zone ? ` ${zone}` : ''}`;
 }

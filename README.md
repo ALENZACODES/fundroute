@@ -22,13 +22,13 @@ On a **project page** in Jira:
 
 - **Costs:** up to 20 cost lines. Each has a name, the work item it belongs to (for example FR-12), a category, a planned date and an amount in CAD.
 - **Funding pots:** up to 5. Each has the amount left to spend, the cost categories it may pay for, the first and last eligible dates, and an optional note on where the rule comes from.
-- **Check plan** works on unsaved edits, so you can try a change before saving it. When a saved plan exists, the page opens on the Result tab with the check already run.
+- **Check plan** works on unsaved edits, so you can try a change before saving it. When a saved plan has at least one cost and one pot, the page opens on the Result tab with the check already run.
 - **Result:**
   - a headline that says whether every cost can be paid within the rules, or how much cannot be covered and whether the totals balance anyway;
   - for each shortfall, one sentence that proves it, for example: *"Program coordinator wages, Cooking instructor fees, Hall rental and Flyers and outreach need CAD 19,500.00, but the only pots allowed to pay for them (Example city grant and Example foundation grant) hold CAD 18,000.00 in total, so CAD 1,500.00 cannot be covered."*;
   - the pots that still have money but cannot help, and why;
-  - **what would close the gap:** the allocation rerun with one rule relaxed at a time (a pot allowing one more category, or a cost moved inside a pot's dates), with the exact extra amount each change would cover. It only tries pots that still have money left and costs they cannot pay, and shows the best five. Nothing is changed; a funding rule only changes when the funder agrees to it. Next to each line, **Create follow-up work item** makes a Jira work item such as "Ask Example equipment fund to also pay for Contractors costs (covers CAD 1,500.00)", whose description holds the proof sentence and the suggested change, and shows its key as a link. The text is written by the server from its own result, and pressing the button twice for the same suggestion on the same plan returns the work item already made;
-  - the allocation itself, cost by cost, with links to the work items and their status, and a note where a work item's due date differs from the planned date typed on the cost line (the planned date is not changed);
+  - **what would close the gap:** the allocation rerun with one rule relaxed at a time (a pot allowing one more category, or a cost moved inside a pot's dates), with the exact extra amount each change would cover. It only tries pots that still have money left and costs they cannot pay, and shows the best five. Nothing is changed; a funding rule only changes when the funder agrees to it. Next to each line, **Create follow-up work item** makes a Jira work item such as "Ask Example equipment fund to also pay for Contractors costs (covers CAD 1,500.00)", whose description holds the proof sentence and the suggested change, and shows its key as a link. The text is written by the server from its own result, and pressing the button twice for the same suggestion on the same plan returns the work item already made. Follow-up links are remembered and shown again when the page is reopened;
+  - the allocation itself, cost by cost, with links to the work items and their status, and a note where a work item's due date differs from the planned date typed on the cost line. **Use due date** copies that due date into the planned date and reruns the check. The planned date is never filled in on its own;
   - how much of each pot is used;
   - for any cost, why each pot can or cannot pay for it;
   - an independent check of the result (see below).
@@ -77,7 +77,7 @@ npm test
 npm run demo
 ```
 
-The repository is private for now, so the clone line works once it is made public. You should see `tests 85` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
+The repository is private for now, so the clone line works once it is made public. You should see `tests 94` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
 
 ```
 == Made up example, as loaded
@@ -104,8 +104,8 @@ See [DEPLOY.md](DEPLOY.md). The short version: `forge register`, `forge deploy -
 - 400 random small plans checked against a brute force answer worked out a different way (Hall's condition over every subset of costs), and every result passing the independent checker;
 - the checker catching tampered results;
 - the what if suggestions, the plan comparison and the input fingerprint;
-- the server handlers with fake storage and a fake Jira: permissions, incomplete inputs, receipts (one storage value each, no work item titles), the example loader (including Jira search lagging and a plan that must not be replaced without a second click), follow-up work items, due date notes and the work item panel;
-- the page code of both UI Kit pages rendered against stand ins for `@forge/react` and `@forge/bridge`, clicking through opening on the Result tab, loading the example, changing a rule, checking the draft, saving, saving a receipt, a refused receipt, and creating a follow-up. Every stand in component must exist in the real `@forge/react`, and every prop the pages pass must be listed in the installed `@atlaskit/forge-react-types`. The stand ins are not the real renderer, so how the pages look in Jira has not been checked yet (see DEPLOY.md);
+- the server handlers with fake storage and a fake Jira: permissions, incomplete inputs, receipts (one storage value each, no work item titles), the example loader (including Jira search lagging, a plan that must not be replaced without a second click, and keys saved if a later create fails), follow-up work items (including that they come back in getState), due date notes, the search and permission routes, and the work item panel;
+- the page code of both UI Kit pages rendered against stand ins for `@forge/react` and `@forge/bridge`, clicking through opening on the Result tab, loading the example, using a work item due date as the planned date, changing a rule, checking the draft, saving, saving a receipt, a refused receipt, and creating a follow-up. Every stand in component must exist in the real `@forge/react`, and every prop the pages pass must be listed in the installed `@atlaskit/forge-react-types`. The stand ins are not the real renderer, so how the pages look in Jira has not been checked yet (see DEPLOY.md);
 - the manifest, checked with the Forge manifest validator and linter.
 
 ## Limits of this version
