@@ -1,0 +1,52 @@
+import { formatCents } from './money.js';
+
+const COST_FIELDS = ['label', 'issueKey', 'category', 'date', 'amountCents'];
+const FUND_FIELDS = ['name', 'categories', 'start', 'end', 'availableCents'];
+
+function show(field, v) {
+  if (field.endsWith('Cents')) return formatCents(v);
+  if (Array.isArray(v)) return v.join(', ') || 'none';
+  return v === '' ? 'blank' : String(v);
+}
+
+function same(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function diffList(before, after, fields, nameOf) {
+  const b = new Map(before.map((x) => [x.id, x]));
+  const a = new Map(after.map((x) => [x.id, x]));
+  const out = [];
+  for (const [id, x] of a) {
+    if (!b.has(id)) out.push({ id, change: 'added', name: nameOf(x), text: `${nameOf(x)} added` });
+  }
+  for (const [id, x] of b) {
+    if (!a.has(id)) out.push({ id, change: 'removed', name: nameOf(x), text: `${nameOf(x)} removed` });
+  }
+  for (const [id, x] of a) {
+    const old = b.get(id);
+    if (!old) continue;
+    for (const f of fields) {
+      if (!same(old[f], x[f])) {
+        out.push({ id, change: 'changed', name: nameOf(x), field: f, text: `${nameOf(x)}: ${f.replace('Cents', '')} ${show(f, old[f])} to ${show(f, x[f])}` });
+      }
+    }
+  }
+  return out;
+}
+
+// What changed between a saved plan and the current one, in words a person can check.
+export function diffPlans(before, after) {
+  const costs = diffList(before.costs, after.costs, COST_FIELDS, (c) => c.label || c.id);
+  const funds = diffList(before.funds, after.funds, FUND_FIELDS, (f) => f.name || f.id);
+  return { costs, funds, changed: costs.length + funds.length > 0 };
+}
+
+export function resultDelta(before, after) {
+  return {
+    allocatedCents: after.allocatedCents - before.allocatedCents,
+    shortfallCents: after.shortfallCents - before.shortfallCents,
+    statusBefore: before.status,
+    statusAfter: after.status,
+  };
+}

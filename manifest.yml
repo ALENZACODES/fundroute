@@ -1,0 +1,35 @@
+modules:
+  jira:projectPage:
+    - key: fundroute-project-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: FundRoute
+  jira:issuePanel:
+    - key: fundroute-issue-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: FundRoute funding
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: panel
+    path: src/frontend/panel.jsx
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000

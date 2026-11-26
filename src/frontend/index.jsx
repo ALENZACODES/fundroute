@@ -1,0 +1,441 @@
+import React, { useEffect, useState } from 'react';
+import ForgeReconciler, {
+  Box,
+  Button,
+  ButtonGroup,
+  DatePicker,
+  DynamicTable,
+  ErrorMessage,
+  Heading,
+  Inline,
+  Label,
+  Link,
+  List,
+  ListItem,
+  Lozenge,
+  ProgressBar,
+  SectionMessage,
+  Select,
+  Spinner,
+  Stack,
+  Strong,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  Text,
+  Textfield,
+  User,
+  useProductContext,
+  xcss,
+} from '@forge/react';
+import { invoke } from '@forge/bridge';
+import {
+  allocationRows,
+  blankCost,
+  blankFund,
+  comparisonText,
+  deltaText,
+  errorsFor,
+  formatCents,
+  fromDraft,
+  fundRows,
+  headline,
+  sameDraft,
+  toDraft,
+} from './view.js';
+
+async function call(name, payload) {
+  const res = await invoke(name, payload);
+  if (!res?.ok) {
+    const err = new Error(res?.error || 'Something went wrong.');
+    err.details = res?.details;
+    throw err;
+  }
+  return res.data;
+}
+
+const opt = (v) => ({ label: v, value: v });
+
+const card = xcss({ borderRadius: 'border.radius', borderWidth: 'border.width', borderStyle: 'solid', borderColor: 'color.border' });
+const narrow = xcss({ maxWidth: '400px' });
+
+function Field({ id, label, error, children }) {
+  return (
+    <Stack space="space.050">
+      <Label labelFor={id || ''}>{label}</Label>
+      {children}
+      {error ? <ErrorMessage>{error}</ErrorMessage> : null}
+    </Stack>
+  );
+}
+
+function CostsEditor({ draft, setDraft, categories, errors, disabled, limit }) {
+  const update = (id, patch) => setDraft({ ...draft, costs: draft.costs.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
+  const remove = (id) => setDraft({ ...draft, costs: draft.costs.filter((c) => c.id !== id) });
+  return (
+    <Stack space="space.200">
+      <Text>Each cost line is a planned expense, linked to the work item it belongs to.</Text>
+      {draft.costs.map((c, i) => {
+        const e = errorsFor(errors, `cost ${i + 1}`);
+        return (
+          <Box key={c.id} padding="space.150" backgroundColor="color.background.neutral.subtle" xcss={card}>
+            <Inline space="space.150" shouldWrap alignBlock="start">
+              <Field id={`cost-${c.id}`} label="Cost" error={e.label}>
+                <Textfield id={`cost-${c.id}`} value={c.label} isDisabled={disabled} placeholder="Program coordinator wages" onChange={(ev) => update(c.id, { label: ev.target.value })} />
+              </Field>
+              <Field id={`work-item-${c.id}`} label="Work item" error={e.issueKey}>
+                <Textfield id={`work-item-${c.id}`} value={c.issueKey} isDisabled={disabled} width={120} placeholder="FR-12" onChange={(ev) => update(c.id, { issueKey: ev.target.value })} />
+              </Field>
+              <Field id={`category-${c.id}`} label="Category" error={e.category}>
+                <Select id={`category-${c.id}`} value={opt(c.category)} isDisabled={disabled} options={categories.map(opt)} onChange={(o) => update(c.id, { category: o?.value || '' })} />
+              </Field>
+              <Field id={`planned-date-${c.id}`} label="Planned date" error={e.date}>
+                <DatePicker id={`planned-date-${c.id}`} value={c.date} isDisabled={disabled} onChange={(v) => update(c.id, { date: v })} />
+              </Field>
+              <Field id={`amount-cad-${c.id}`} label="Amount (CAD)" error={e.amount}>
+                <Textfield id={`amount-cad-${c.id}`} value={c.amount} isDisabled={disabled} width={140} placeholder="12000" onChange={(ev) => update(c.id, { amount: ev.target.value })} />
+              </Field>
+              <Field label=" ">
+                <Button appearance="subtle" isDisabled={disabled} onClick={() => remove(c.id)}>Remove</Button>
+              </Field>
+            </Inline>
+          </Box>
+        );
+      })}
+      <Inline space="space.100">
+        <Button isDisabled={disabled || draft.costs.length >= limit} onClick={() => setDraft({ ...draft, costs: [...draft.costs, blankCost(draft)] })}>
+          Add cost line
+        </Button>
+        <Text>{`${draft.costs.length} of ${limit}`}</Text>
+      </Inline>
+    </Stack>
+  );
+}
+
+function FundsEditor({ draft, setDraft, categories, errors, disabled, limit }) {
+  const update = (id, patch) => setDraft({ ...draft, funds: draft.funds.map((f) => (f.id === id ? { ...f, ...patch } : f)) });
+  const remove = (id) => setDraft({ ...draft, funds: draft.funds.filter((f) => f.id !== id) });
+  return (
+    <Stack space="space.200">
+      <Text>Each funding pot has an amount left to spend, the cost categories it may pay for, and the dates it covers. Enter the rules exactly as the funding agreement states them.</Text>
+      {draft.funds.map((f, i) => {
+        const e = errorsFor(errors, `fund ${i + 1}`);
+        return (
+          <Box key={f.id} padding="space.150" backgroundColor="color.background.neutral.subtle" xcss={card}>
+            <Stack space="space.100">
+              <Inline space="space.150" shouldWrap alignBlock="start">
+                <Field id={`funding-pot-${f.id}`} label="Funding pot" error={e.name}>
+                  <Textfield id={`funding-pot-${f.id}`} value={f.name} isDisabled={disabled} placeholder="City community grant" onChange={(ev) => update(f.id, { name: ev.target.value })} />
+                </Field>
+                <Field id={`left-to-spend-cad-${f.id}`} label="Left to spend (CAD)" error={e.available}>
+                  <Textfield id={`left-to-spend-cad-${f.id}`} value={f.available} isDisabled={disabled} width={140} onChange={(ev) => update(f.id, { available: ev.target.value })} />
+                </Field>
+                <Field id={`first-eligible-date-${f.id}`} label="First eligible date" error={e.start}>
+                  <DatePicker id={`first-eligible-date-${f.id}`} value={f.start} isDisabled={disabled} onChange={(v) => update(f.id, { start: v })} />
+                </Field>
+                <Field id={`last-eligible-date-${f.id}`} label="Last eligible date" error={e.end}>
+                  <DatePicker id={`last-eligible-date-${f.id}`} value={f.end} isDisabled={disabled} onChange={(v) => update(f.id, { end: v })} />
+                </Field>
+                <Field label=" ">
+                  <Button appearance="subtle" isDisabled={disabled} onClick={() => remove(f.id)}>Remove</Button>
+                </Field>
+              </Inline>
+              <Field id={`may-pay-for-${f.id}`} label="May pay for" error={e.categories}>
+                <Select id={`may-pay-for-${f.id}`} isMulti value={f.categories.map(opt)} isDisabled={disabled} options={categories.map(opt)} onChange={(os) => update(f.id, { categories: (os || []).map((o) => o.value) })} />
+              </Field>
+              <Field id={`where-the-rule-comes-from-optional-${f.id}`} label="Where the rule comes from (optional)">
+                <Textfield id={`where-the-rule-comes-from-optional-${f.id}`} value={f.note} isDisabled={disabled} placeholder="Funding agreement, section 4" onChange={(ev) => update(f.id, { note: ev.target.value })} />
+              </Field>
+            </Stack>
+          </Box>
+        );
+      })}
+      <Inline space="space.100">
+        <Button isDisabled={disabled || draft.funds.length >= limit} onClick={() => setDraft({ ...draft, funds: [...draft.funds, blankFund(draft)] })}>
+          Add funding pot
+        </Button>
+        <Text>{`${draft.funds.length} of ${limit}`}</Text>
+      </Inline>
+    </Stack>
+  );
+}
+
+function IssueLink({ siteUrl, issueKey }) {
+  if (!issueKey) return <Text>none</Text>;
+  return <Link href={`${siteUrl || ''}/browse/${issueKey}`}>{issueKey}</Link>;
+}
+
+function Result({ out, siteUrl }) {
+  const [costId, setCostId] = useState(null);
+  if (!out) return <Text>Press Check plan to see whether the funding rules can cover every cost.</Text>;
+  const h = headline(out);
+  if (out.state !== 'ok') {
+    return (
+      <SectionMessage appearance={h.appearance} title={h.title}>
+        <Text>{h.text}</Text>
+        {out.state === 'invalid' ? <List type="unordered">{out.errors.map((e, i) => <ListItem key={i}><Text>{`${e.where}: ${e.message}`}</Text></ListItem>)}</List> : null}
+        {out.state === 'incomplete' ? <List type="unordered">{out.problems.map((p) => <ListItem key={p.issueKey}><Text>{p.text}</Text></ListItem>)}</List> : null}
+      </SectionMessage>
+    );
+  }
+  const rows = allocationRows(out);
+  const funds = fundRows(out);
+  const r = out.result;
+  const chosen = costId || out.plan.costs[0]?.id;
+  const fundName = new Map(out.plan.funds.map((f) => [f.id, f.name]));
+  return (
+    <Stack space="space.300">
+      <SectionMessage appearance={h.appearance} title={h.title}>
+        <Text>{h.text}</Text>
+      </SectionMessage>
+
+      {r.groups.map((g, i) => (
+        <SectionMessage key={i} appearance="warning" title={`Why: shortfall group ${i + 1}`}>
+          <Text>{g.sentence}</Text>
+          {g.idleFunds.map((x) => (
+            <Text key={x.fundId}>{x.sentence}</Text>
+          ))}
+        </SectionMessage>
+      ))}
+
+      {out.repairs.length ? (
+        <Stack space="space.100">
+          <Heading size="small">What would close the gap</Heading>
+          <Text>Each line reruns the allocation with one rule relaxed. Nothing is changed. A funding rule only changes when the funder agrees to it in writing.</Text>
+          <List type="unordered">
+            {out.repairs.map((o) => (
+              <ListItem key={o.key}><Text>{o.sentence}</Text></ListItem>
+            ))}
+          </List>
+        </Stack>
+      ) : null}
+
+      <Stack space="space.100">
+        <Heading size="small">Allocation</Heading>
+        <DynamicTable
+          head={{ cells: ['Cost', 'Work item', 'Category', 'Date', 'Amount', 'Paid by', 'Not covered'].map((c) => ({ key: c, content: c })) }}
+          rows={rows.map((x) => ({
+            key: x.id,
+            cells: [
+              { key: 'l', content: x.label },
+              { key: 'i', content: <Stack space="space.0"><IssueLink siteUrl={siteUrl} issueKey={x.issueKey} />{x.issueStatus ? <Text size="small">{x.issueStatus}</Text> : null}</Stack> },
+              { key: 'c', content: x.category },
+              { key: 'd', content: x.date },
+              { key: 'a', content: x.amount },
+              { key: 'p', content: x.paidBy },
+              { key: 's', content: x.short ? <Lozenge appearance="removed">{x.short}</Lozenge> : <Lozenge appearance="success">covered</Lozenge> },
+            ],
+          }))}
+        />
+      </Stack>
+
+      <Stack space="space.100">
+        <Heading size="small">Funding pots</Heading>
+        {funds.map((f) => (
+          <Stack key={f.id} space="space.050">
+            <Inline space="space.100" spread="space-between">
+              <Text><Strong>{f.name}</Strong>{` · ${f.rules}`}</Text>
+              <Text>{`${f.used} used, ${f.left} left`}</Text>
+            </Inline>
+            <ProgressBar value={f.share} ariaLabel={`${f.name} used`} />
+          </Stack>
+        ))}
+      </Stack>
+
+      <Stack space="space.100">
+        <Heading size="small">Why can or cannot a pot pay for this cost?</Heading>
+        <Box xcss={narrow}>
+          <Select value={{ label: out.plan.costs.find((c) => c.id === chosen)?.label, value: chosen }} options={out.plan.costs.map((c) => ({ label: c.label, value: c.id }))} onChange={(o) => setCostId(o?.value)} />
+        </Box>
+        <List type="unordered">
+          {(out.options[chosen] || []).map((o) => (
+            <ListItem key={o.fundId}>
+              <Inline space="space.100">
+                <Lozenge appearance={o.state === 'pays' ? 'success' : o.state === 'blocked' ? 'removed' : 'default'}>{o.state}</Lozenge>
+                <Text>{`${fundName.get(o.fundId)}: ${o.text}`}</Text>
+              </Inline>
+            </ListItem>
+          ))}
+        </List>
+      </Stack>
+
+      <Stack space="space.100">
+        <Heading size="small">Checks on this result</Heading>
+        <List type="unordered">
+          {out.verification.checks.map((c) => (
+            <ListItem key={c.name}><Text>{`${c.ok ? 'Passed' : 'FAILED'}: ${c.name}`}</Text></ListItem>
+          ))}
+        </List>
+        <Text size="small">{`Input fingerprint ${out.fingerprint}`}</Text>
+      </Stack>
+
+      <Stack space="space.100">
+        <Heading size="small">Compared with the last receipt</Heading>
+        <Text>{comparisonText(out.comparison)}</Text>
+        {out.comparison && !out.comparison.current ? (
+          <Stack space="space.050">
+            <List type="unordered">
+              {[...out.comparison.diff.funds, ...out.comparison.diff.costs].map((d, i) => (
+                <ListItem key={i}><Text>{d.text}</Text></ListItem>
+              ))}
+            </List>
+            <Text>{deltaText(out.comparison.delta)}</Text>
+          </Stack>
+        ) : null}
+      </Stack>
+    </Stack>
+  );
+}
+
+function Receipts({ receipts }) {
+  if (!receipts.length) return <Text>No receipts yet. A receipt records the exact inputs and result of a saved plan, with the date and who saved it.</Text>;
+  return (
+    <DynamicTable
+      head={{ cells: ['Saved (UTC)', 'By', 'Result', 'Allocated', 'Not covered', 'Fingerprint'].map((c) => ({ key: c, content: c })) }}
+      rows={receipts.map((r) => ({
+        key: r.id,
+        cells: [
+          { key: 'd', content: r.savedAt.slice(0, 16).replace('T', ' ') },
+          { key: 'b', content: r.savedBy ? <User accountId={r.savedBy} /> : 'unknown' },
+          { key: 's', content: <Lozenge appearance={r.summary.status === 'funded' ? 'success' : 'moved'}>{r.summary.status}</Lozenge> },
+          { key: 'a', content: formatCents(r.summary.allocatedCents) },
+          { key: 'n', content: formatCents(r.summary.shortfallCents) },
+          { key: 'f', content: r.fingerprint },
+        ],
+      }))}
+    />
+  );
+}
+
+function App() {
+  const context = useProductContext();
+  const [state, setState] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [out, setOut] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState(null);
+  const [tab, setTab] = useState(0);
+
+  const load = async () => {
+    const s = await call('getState');
+    setState(s);
+    setDraft(toDraft(s.plan));
+    return s;
+  };
+
+  useEffect(() => {
+    load().catch((e) => setError(e.message));
+  }, []);
+
+  const act = async (name, fn) => {
+    setBusy(name);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e.message);
+      if (e.details) setOut({ state: 'invalid', errors: e.details.filter((d) => d.where), problems: [] });
+    } finally {
+      setBusy('');
+    }
+  };
+
+  if (error && !state) return <SectionMessage appearance="error" title="FundRoute could not load"><Text>{error}</Text></SectionMessage>;
+  if (!state || !draft) return <Spinner label="Loading" />;
+
+  const saved = toDraft(state.plan);
+  const dirty = !sameDraft(draft, saved);
+  const errors = out?.state === 'invalid' ? out.errors : [];
+  const siteUrl = context?.siteUrl;
+  const empty = !state.plan.costs.length && !state.plan.funds.length;
+
+  const check = () => act('check', async () => {
+    const res = await call('run', { plan: fromDraft(draft) });
+    setOut(res);
+    setTab(2);
+  });
+  const save = () => act('save', async () => {
+    await call('savePlan', { plan: fromDraft(draft) });
+    await load();
+    setOut(await call('run', {}));
+  });
+  const receipt = () => act('receipt', async () => {
+    await call('saveReceipt', {});
+    await load();
+    setOut(await call('run', {}));
+    setTab(3);
+  });
+  const example = () => act('example', async () => {
+    await call('loadExample');
+    await load();
+    setOut(await call('run', {}));
+    setTab(2);
+  });
+
+  return (
+    <Stack space="space.300">
+      <Stack space="space.100">
+        <Inline space="space.100" alignBlock="center">
+          <Heading size="large">FundRoute</Heading>
+          {dirty ? <Lozenge appearance="moved">unsaved changes</Lozenge> : <Lozenge>saved</Lozenge>}
+        </Inline>
+        <Text>Can these funding pots pay for these costs, within each pot's rules? If not, which costs are stuck, and why.</Text>
+      </Stack>
+
+      {empty ? (
+        <SectionMessage appearance="information" title="Start with your own numbers or a made up example">
+          <Text>Add cost lines and funding pots below. Or load the example: it creates six work items labelled fundroute-example in this project and a plan where the totals balance but CAD 1,500.00 cannot be covered.</Text>
+          {state.canEditFunds ? <Button onClick={example} isDisabled={Boolean(busy)}>Load example</Button> : <Text>A project administrator can load the example.</Text>}
+        </SectionMessage>
+      ) : null}
+
+      {error ? <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage> : null}
+
+      <ButtonGroup>
+        <Button appearance="primary" onClick={check} isDisabled={Boolean(busy)}>{busy === 'check' ? 'Checking...' : 'Check plan'}</Button>
+        <Button onClick={save} isDisabled={Boolean(busy) || !dirty || (!state.canEditCosts && !state.canEditFunds)}>Save plan</Button>
+        <Button onClick={() => setDraft(saved)} isDisabled={Boolean(busy) || !dirty}>Discard changes</Button>
+        <Button onClick={receipt} isDisabled={Boolean(busy) || dirty || empty || !state.canEditCosts}>Save receipt</Button>
+        {!empty && state.canEditFunds ? <Button appearance="subtle" onClick={example} isDisabled={Boolean(busy)}>Reload example</Button> : null}
+      </ButtonGroup>
+      {dirty ? <Text size="small">Check plan works on unsaved changes. Receipts are only saved from a saved plan.</Text> : null}
+
+      <Tabs id="fundroute-tabs" selected={tab} onChange={setTab}>
+        <TabList>
+          <Tab>{`Costs (${draft.costs.length})`}</Tab>
+          <Tab>{`Funding pots (${draft.funds.length})`}</Tab>
+          <Tab>Result</Tab>
+          <Tab>{`Receipts (${state.receipts.length})`}</Tab>
+        </TabList>
+        <TabPanel>
+          <Box paddingBlock="space.200">
+            <CostsEditor draft={draft} setDraft={setDraft} categories={state.categories} errors={errors} disabled={!state.canEditCosts} limit={state.limits.costs} />
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box paddingBlock="space.200">
+            <FundsEditor draft={draft} setDraft={setDraft} categories={state.categories} errors={errors} disabled={!state.canEditFunds} limit={state.limits.funds} />
+            {!state.canEditFunds ? <Text>Only a project administrator can change funding pots.</Text> : null}
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box paddingBlock="space.200">
+            <Result out={out} siteUrl={siteUrl} />
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box paddingBlock="space.200">
+            <Receipts receipts={state.receipts} />
+          </Box>
+        </TabPanel>
+      </Tabs>
+    </Stack>
+  );
+}
+
+ForgeReconciler.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);
