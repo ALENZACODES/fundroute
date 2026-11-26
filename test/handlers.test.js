@@ -85,7 +85,7 @@ test('returns field errors for an invalid draft instead of a result', async () =
 });
 
 test('receipts record inputs and result, and later changes make them out of date', async () => {
-  const { h, jira } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  const { h, jira, data } = fakes({ issues: { 'FR-1': issue('FR-1') } });
   await h.savePlan({ context: ctx, payload: { plan: simplePlan() } });
   const { receipt } = await h.saveReceipt({ context: ctx, payload: { note: 'Board meeting' } });
   assert.equal(receipt.summary.shortfallCents, 20_000);
@@ -98,11 +98,12 @@ test('receipts record inputs and result, and later changes make them out of date
   assert.deepEqual(out.comparison.diff.costs.map((d) => d.text), ['Wages: amount CAD 1,200.00 to CAD 1,000.00']);
   assert.equal(out.comparison.delta.shortfallCents, -20_000);
 
-  const full = await h.getReceipt({ context: ctx, payload: { id: receipt.id } });
+  const full = data.get(`receipt:10000:${receipt.id}`);
   assert.equal(full.note, 'Board meeting');
   assert.equal(full.savedBy, 'acc-1');
   assert.equal(full.verified, true);
-  assert.equal(full.issues['FR-1'].summary, 'Work FR-1');
+  assert.equal(full.issues, undefined);                       // no work item titles are kept in a receipt
+  assert.ok(!JSON.stringify([...data.values()].filter((v) => v !== data.get('plan:10000'))).includes('Work FR-1'));
 
   jira.perms = { BROWSE_PROJECTS: true };
   await assert.rejects(h.saveReceipt({ context: ctx, payload: {} }), /permission to edit work items/);
@@ -121,18 +122,108 @@ test(`keeps the latest ${MAX_RECEIPTS} receipts, newest first`, async () => {
   const list = data.get('receipts:10000');
   assert.equal(list.length, MAX_RECEIPTS);
   assert.ok(list[0].savedAt > list[1].savedAt);
+  // Each receipt has its own storage value, and the ones that fell off the list were deleted.
+  const stored = [...data.keys()].filter((k) => k.startsWith('receipt:10000:'));
+  assert.deepEqual(stored.sort(), list.map((r) => `receipt:10000:${r.id}`).sort());
+});
+
+test('a receipt is its own storage value, so many receipts cannot overflow one value', async () => {
+  const { h, data } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: simplePlan() } });
+  await h.saveReceipt({ context: ctx, payload: { note: 'x'.repeat(500) } });
+  const index = JSON.stringify(data.get('receipts:10000'));
+  assert.ok(index.length < 1000, `the list holds only short summaries, not whole receipts (${index.length} bytes)`);
 });
 
 test('loading the example twice reuses the example work items', async () => {
   const { h, created } = fakes();
   const first = await h.loadExample({ context: ctx });
   assert.equal(first.created, EXAMPLE_ISSUES.length);
-  const second = await h.loadExample({ context: ctx });
+  const second = await h.loadExample({ context: ctx, payload: { replace: true } });
   assert.equal(second.created, 0);
   assert.equal(second.reused, EXAMPLE_ISSUES.length);
   assert.equal(created.length, EXAMPLE_ISSUES.length);
   const out = await h.run({ context: ctx, payload: {} });
   assert.equal(out.result.shortfallCents, 150_000);
+});
+
+test('the example is not duplicated when Jira search lags behind the create', async () => {
+  const { h, jira, created } = fakes();
+  jira.searchLags = true;
+  await h.loadExample({ context: ctx });
+  const again = await h.loadExample({ context: ctx, payload: { replace: true } });
+  assert.equal(again.created, 0);
+  assert.equal(created.length, EXAMPLE_ISSUES.length);
+});
+
+test('the example makes new work items if the remembered ones were deleted', async () => {
+  const { h, jira, created } = fakes();
+  await h.loadExample({ context: ctx });
+  for (const k of [...created]) delete jira.issues[k];
+  const again = await h.loadExample({ context: ctx, payload: { replace: true } });
+  assert.equal(again.created, EXAMPLE_ISSUES.length);
+});
+
+test('reloading the example will not replace a plan with content unless told to', async () => {
+  const { h, data } = fakes();
+  await h.savePlan({ context: ctx, payload: { plan: simplePlan('FR-1') } });
+  const before = structuredClone(data.get('plan:10000'));
+  await assert.rejects(h.loadExample({ context: ctx }), /replaces the plan saved for this project/);
+  assert.deepEqual(data.get('plan:10000'), before);
+  await h.loadExample({ context: ctx, payload: { replace: true } });
+  assert.notDeepEqual(data.get('plan:10000'), before);
+});
+
+test('loading the example needs permission to create work items, and Jira refusals are passed on', async () => {
+  const { h, jira } = fakes();
+  jira.perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: true, ADMINISTER_PROJECTS: true, CREATE_ISSUES: false };
+  await assert.rejects(h.loadExample({ context: ctx }), /permission to create work items/);
+  jira.perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: true, ADMINISTER_PROJECTS: true, CREATE_ISSUES: true };
+  const { UserError } = await import('../src/resolvers/errors.js');
+  jira.createError = new UserError('Jira said: Field "Team" is required.');
+  const res = await safe(h.loadExample)({ context: ctx });
+  assert.deepEqual(res, { ok: false, error: 'Jira said: Field "Team" is required.', details: null });
+});
+
+const shortPlan = () => ({
+  costs: [{ id: 'c1', label: 'Wages', issueKey: 'FR-1', category: 'Staff', date: '2027-03-01', amount: '1200' },
+          { id: 'c2', label: 'Hall rental', issueKey: 'FR-1', category: 'Rent', date: '2027-06-30', amount: '600' }],
+  funds: [{ id: 'f1', name: 'City grant', categories: ['Staff'], start: '2027-01-01', end: '2027-12-31', available: '2000' },
+          { id: 'f2', name: 'Rent fund', categories: ['Rent'], start: '2027-01-01', end: '2027-05-31', available: '1000' }],
+});
+
+test('a suggested change becomes a work item written by the server, once per suggestion and plan', async () => {
+  const { h, jira, created } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  const out = await h.run({ context: ctx, payload: { plan: shortPlan() } });
+  const repair = out.repairs.find((r) => r.kind === 'cost date');
+  assert.ok(repair);
+  const made = await h.createFollowUp({ context: ctx, payload: { plan: shortPlan(), repairKey: repair.key } });
+  assert.equal(made.reused, false);
+  assert.equal(made.title, 'Move Hall rental (FR-1) to May 31, 2027, inside the dates of Rent fund (covers CAD 600.00)');
+  const item = jira.issues[made.key];
+  assert.equal(item.summary, made.title);
+  assert.match(item.text, /Hall rental need CAD 600.00|No funding pot is allowed to pay for Hall rental/);
+  assert.match(item.text, /Suggested change: If Hall rental \(FR-1\) is moved to May 31, 2027/);
+  assert.match(item.text, /Nothing changes in FundRoute until the funder agrees/);
+  const again = await h.createFollowUp({ context: ctx, payload: { plan: shortPlan(), repairKey: repair.key } });
+  assert.deepEqual([again.key, again.reused], [made.key, true]);
+  assert.equal(created.length, 1);
+});
+
+test('a follow up needs permission, a runnable plan and a suggestion that still applies', async () => {
+  const { h, jira } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await assert.rejects(h.createFollowUp({ context: ctx, payload: { plan: shortPlan(), repairKey: 'nope' } }), /no longer applies/);
+  await assert.rejects(h.createFollowUp({ context: ctx, payload: { plan: simplePlan('FR-404'), repairKey: 'x' } }), /cannot be checked yet/);
+  jira.perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: true, CREATE_ISSUES: false };
+  await assert.rejects(h.createFollowUp({ context: ctx, payload: { plan: shortPlan(), repairKey: 'x' } }), /permission to create work items/);
+});
+
+test('work item due dates that differ from the planned date are pointed out', async () => {
+  const { h } = fakes({ issues: { 'FR-1': { ...issue('FR-1'), dueDate: '2027-04-01' } } });
+  const out = await h.run({ context: ctx, payload: { plan: simplePlan('FR-1') } });
+  assert.deepEqual(out.dateNotes, [{ costId: 'c1', issueKey: 'FR-1', plannedDate: '2027-03-01', dueDate: '2027-04-01' }]);
+  const same = fakes({ issues: { 'FR-1': { ...issue('FR-1'), dueDate: '2027-03-01' } } });
+  assert.deepEqual((await same.h.run({ context: ctx, payload: { plan: simplePlan('FR-1') } })).dateNotes, []);
 });
 
 test('only admins can load the example', async () => {
@@ -169,6 +260,8 @@ test('errors reach the page as messages, never as stack traces', async () => {
     console.error = quiet;
   }
   const { h } = fakes();
+  const auth = Object.assign(new Error('NEEDS_AUTHENTICATION'), { status: 401 });
+  await assert.rejects(safe(async () => { throw auth; })({}), /NEEDS_AUTHENTICATION/);
   const res = await safe(h.getState)({ context: {} });
   assert.deepEqual(res, { ok: false, error: 'Open FundRoute from a Jira project.', details: null });
   assert.equal((await safe(async () => 5)({})).data, 5);

@@ -1,5 +1,6 @@
 // Plain functions that turn plans and results into what the page shows. Kept free of UI Kit so
 // they can be tested offline.
+import { friendlyDate, friendlyDateTime } from '../engine/dates.js';
 import { centsToInput, formatCents } from '../engine/money.js';
 
 let counter = 0;
@@ -42,9 +43,30 @@ export function errorsFor(errors, where) {
   return Object.fromEntries((errors || []).filter((e) => e.where === where).map((e) => [e.field, e.message]));
 }
 
+// What the page calls the states the engine uses internally.
+const STATE_LABELS = { pays: 'Pays', blocked: 'Not allowed', unused: 'Allowed, not needed', empty: 'Allowed, no money left' };
+export const stateLabel = (state) => STATE_LABELS[state] || state;
+const STATUS_LABELS = { funded: 'Fully funded', short: 'Short' };
+export const statusLabel = (status) => STATUS_LABELS[status] || status;
+
+export function groupTitle(g) {
+  return `Why ${formatCents(g.gapCents)} cannot be covered`;
+}
+
+// A refused save or receipt comes back with details. Field errors (they say where) are shown as
+// "some inputs need fixing"; a list of missing work items is shown as "inputs are incomplete".
+export function outFromError(details) {
+  if (!Array.isArray(details)) return null;
+  const errors = details.filter((d) => d.where);
+  if (errors.length) return { state: 'invalid', errors, problems: [] };
+  const problems = details.filter((d) => d.text);
+  if (problems.length) return { state: 'incomplete', problems, errors: [] };
+  return null;
+}
+
 export function headline(out) {
   if (!out) return null;
-  if (out.state === 'invalid') return { appearance: 'error', title: 'Some inputs need fixing', text: `${out.errors.length} field(s) need attention before the plan can be checked.` };
+  if (out.state === 'invalid') return { appearance: 'error', title: 'Some inputs need fixing', text: `${out.errors.length} ${out.errors.length === 1 ? 'field needs' : 'fields need'} attention before the plan can be checked.` };
   if (out.state === 'incomplete') return { appearance: 'error', title: 'Inputs are incomplete', text: 'Some linked work items cannot be read, so no allocation is shown. A missing cost could make a short plan look funded.' };
   if (out.state === 'empty') return { appearance: 'information', title: 'Nothing to check yet', text: out.message };
   const r = out.result;
@@ -64,6 +86,7 @@ export function headline(out) {
 export function allocationRows(out) {
   const { plan, result, issues } = out;
   const fundName = new Map(plan.funds.map((f) => [f.id, f.name]));
+  const dueNotes = new Map((out.dateNotes || []).map((n) => [n.costId, n.dueDate]));
   return plan.costs.map((c) => {
     const pc = result.perCost.find((x) => x.costId === c.id);
     const paid = result.allocations.filter((a) => a.costId === c.id);
@@ -74,7 +97,8 @@ export function allocationRows(out) {
       issueSummary: c.issueKey ? issues[c.issueKey]?.summary || '' : '',
       issueStatus: c.issueKey ? issues[c.issueKey]?.status || '' : '',
       category: c.category,
-      date: c.date,
+      date: friendlyDate(c.date),
+      dueNote: dueNotes.has(c.id) ? `Work item ${c.issueKey} is due ${friendlyDate(dueNotes.get(c.id))}` : '',
       amount: formatCents(c.amountCents),
       paidBy: paid.map((a) => `${fundName.get(a.fundId)} ${formatCents(a.cents)}`).join(' + ') || 'nothing',
       short: pc.shortCents > 0 ? formatCents(pc.shortCents) : '',
@@ -89,7 +113,7 @@ export function fundRows(out) {
     return {
       id: f.id,
       name: f.name,
-      rules: `${f.categories.join(', ')} · ${f.start} to ${f.end}`,
+      rules: `${f.categories.join(', ')} · ${friendlyDate(f.start)} to ${friendlyDate(f.end)}`,
       used: formatCents(p.usedCents),
       left: formatCents(p.leftCents),
       share: f.availableCents ? p.usedCents / f.availableCents : 0,
@@ -99,9 +123,9 @@ export function fundRows(out) {
 
 export function comparisonText(c) {
   if (!c) return 'No receipt saved yet.';
-  if (c.current) return `Matches the receipt saved ${c.savedAt.slice(0, 16).replace('T', ' ')} UTC.`;
+  if (c.current) return `Matches the receipt saved ${friendlyDateTime(c.savedAt)}.`;
   const n = c.diff.costs.length + c.diff.funds.length;
-  return `${n} change(s) since the receipt saved ${c.savedAt.slice(0, 16).replace('T', ' ')} UTC. Save a new receipt to record this version.`;
+  return `${n} ${n === 1 ? 'change' : 'changes'} since the receipt saved ${friendlyDateTime(c.savedAt)}. Save a new receipt to record this version.`;
 }
 
 export function deltaText(d) {
@@ -112,4 +136,4 @@ export function deltaText(d) {
   return parts.length ? `Compared with that receipt: ${parts.join(', ')}.` : 'Same result as that receipt.';
 }
 
-export { formatCents };
+export { formatCents, friendlyDate, friendlyDateTime };

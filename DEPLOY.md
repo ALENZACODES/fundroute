@@ -7,7 +7,7 @@ The app makes no paid calls. Forge has a free usage allowance; this app only run
 ## 1. Tools
 
 ```bash
-node --version                 # 22.x (22.23.4 or later) or 24.x (24.22.1 or later)
+node --version                 # 22 or newer (package.json asks for >=22). The Forge CLI may ask for a newer patch version; if it does, follow its message.
 npm install -g @forge/cli      # do not use sudo
 forge --version
 forge settings set usage-analytics false
@@ -55,13 +55,25 @@ Accept the scopes when asked: `storage:app`, `read:jira-work`, `write:jira-work`
 ## 5. Try it on the site
 
 1. In Jira, create a project (any template; a team managed software or business project works). Note its key, for example `FR`.
-2. Open the project. FundRoute appears in the project's navigation as **FundRoute (development)**.
-3. As a project administrator, press **Load example**. Six work items labelled `fundroute-example` are created and the Result tab shows CAD 1,500.00 that cannot be covered.
+2. Open the project. FundRoute should appear as a tab in the project's navigation, titled **FundRoute (development)**. It may sit under **More**. Note where it lands and update the judge steps below to match.
+3. As a project administrator, press **Load example**. Six work items labelled `fundroute-example` are created and the Result tab shows CAD 1,500.00 that cannot be covered. Close and reopen the page: it should open on the Result tab with the check already run. Press **Reload example** once: it should ask first and keep your plan until you press **Replace my plan with the example**.
 4. On **Funding pots**, add **Contractors** to "Example equipment fund", press **Check plan**: every cost is now covered. Press **Save plan**, then **Save receipt**.
 5. Open one of the example work items, select the **Apps** button in the work item view and choose **FundRoute funding**.
-6. Try a cost line linked to a key that does not exist, for example `FR-999`, and press **Check plan**: the result says the inputs are incomplete and shows no allocation.
+6. Under **What would close the gap**, press **Create follow-up work item** on the first line. A work item titled "Ask Example equipment fund to also pay for Contractors costs (covers CAD 1,500.00)" should be created and its key shown as a link. Press it again after reloading: it should say the follow-up already exists.
+7. Try a cost line linked to a key that does not exist, for example `FR-999`, and press **Check plan**: the result says the inputs are incomplete and shows no allocation.
 
 While developing, `forge tunnel` runs the backend from this machine and shows its logs.
+
+## Things to check on the first real deploy
+
+The tests run the page code against stand ins and the Jira calls against a fake Jira, so these have not been seen working and need a look the first time the app runs on a real site. Fix what differs and note it in the submission.
+
+1. **Where the page appears.** Tab or under **More**, and what the site calls projects and work items (some Marketplace listings say "Spaces" and "Work items"). Match the wording in the page if needed.
+2. **UI Kit behaviour.** The installed type definitions list every prop the pages pass, and `Tabs` is controlled through `selected` and `onChange`. What is not known is how it renders: check that Check plan jumps to the Result tab, that each label focuses its field, that `Box` with both a background colour and `xcss` looks right, that element cells in the tables render, and that the six fields in a cost row do not look cramped on a narrow screen.
+3. **Creating work items.** The example creates work items with a label and retries without it if the project's create screen has no labels field. A project with other required fields will refuse; the page then shows Jira's own message. Try it on both a team managed and a company managed project.
+4. **Issue level security.** A person who can browse the project but not one linked work item sees "inputs are incomplete". Confirm that is what happens.
+5. **Runtime.** `nodejs24.x` with `architecture: arm64` passed the offline manifest check. Confirm both at `forge deploy` and with the online `forge lint`.
+6. **Search lag.** The example remembers its work item keys, so a quick second load should not duplicate them. Try Load example, then Reload example straight away.
 
 ## 6. Production and the installation link
 
@@ -77,7 +89,7 @@ Then in the developer console (https://developer.atlassian.com/console/myapps/):
 3. Choose **Sharing** (not "Sharing within organization": judges are outside your organization). Fill in the app details, select **Jira**, and save.
 4. Copy the **installation link**.
 
-Do not add licensing to the manifest and do not submit the app to the Marketplace before judging ends: apps with either cannot be shared by installation link.
+Do not add licensing to the manifest and do not submit the app to the Marketplace before judging ends. I could not confirm from Atlassian's documentation whether either one blocks sharing by installation link, so this is the cautious choice. Check the sharing page in the developer console and the hackathon rules before changing it.
 
 ## 7. Test the link as someone else
 

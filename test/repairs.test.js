@@ -23,7 +23,7 @@ test('suggests moving a cost date into a window when only the date blocks it', (
   );
   const opts = repairOptions(p, allocate(p));
   assert.equal(opts[0].kind, 'cost date');
-  assert.equal(opts[0].sentence, 'If Hall rental is moved to 2027-05-31, inside the dates of Grant: covers CAD 6.00 more, and the plan is fully funded.');
+  assert.equal(opts[0].sentence, 'If Hall rental is moved to May 31, 2027, inside the dates of Grant: covers CAD 6.00 more, and the plan is fully funded.');
 });
 
 test('offers nothing when the plan is funded or nothing would help', () => {
@@ -47,4 +47,18 @@ test('explains, for one cost, what each pot can do', () => {
   const opts = costOptions(p, allocate(p), '1');
   assert.deepEqual(opts.map((o) => o.state).sort(), ['blocked', 'pays', 'unused']);
   assert.match(opts.find((o) => o.fundId === 'b').text, /B does not pay for Staff costs \(it allows Rent\)/);
+});
+
+test('each suggestion has a short title for a follow-up work item, naming the work item when there is one', () => {
+  const p = plan(
+    [fund('g', ['Rent'], 1000, '2027-01-01', '2027-05-31', 'Grant')],
+    [cost('r', 'Rent', 600, '2027-06-30', 'Hall rental', 'FR-5')],
+  );
+  const [o] = repairOptions(p, allocate(p));
+  assert.equal(o.title, 'Move Hall rental (FR-5) to May 31, 2027, inside the dates of Grant (covers CAD 6.00)');
+  const q = plan(
+    [fund('lab', ['Staff'], 1000, '2027-01-01', '2027-12-31', 'Labour grant'), fund('eq', ['Equipment'], 1000, '2027-01-01', '2027-12-31', 'Equipment fund')],
+    [cost('w', 'Staff', 1200, '2027-06-01', 'Wages'), cost('e', 'Equipment', 800)],
+  );
+  assert.equal(repairOptions(q, allocate(q))[0].title, 'Ask Equipment fund to also pay for Staff costs (covers CAD 2.00)');
 });

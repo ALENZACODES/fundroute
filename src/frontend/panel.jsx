@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Lozenge, SectionMessage, Spinner, Stack, Strong, Text } from '@forge/react';
+import ForgeReconciler, { Inline, Lozenge, SectionMessage, Spinner, Stack, Strong, Text } from '@forge/react';
+import { friendlyDateTime } from './view.js';
 import { invoke } from '@forge/bridge';
 
 function Panel() {
@@ -21,10 +22,11 @@ function Panel() {
         <Text>No receipt saved yet for this project.</Text>
       ) : (
         <Stack space="space.100">
-          <Text>
-            {`Last receipt, saved ${r.savedAt.slice(0, 16).replace('T', ' ')} UTC `}
+          <Inline space="space.100" alignBlock="center">
+            <Text>{`Last receipt, saved ${friendlyDateTime(r.savedAt)}`}</Text>
             {r.current ? <Lozenge appearance="success">current</Lozenge> : <Lozenge appearance="moved">plan changed since</Lozenge>}
-          </Text>
+          </Inline>
+          <Text>{r.status === 'funded' ? 'That receipt was fully funded.' : 'That receipt was short.'}</Text>
           {r.lines.map((l, i) => (
             <SectionMessage key={i} appearance={l.short ? 'warning' : 'success'} title={l.short ? `${l.short} of ${l.amount} not covered` : `${l.amount} covered`}>
               <Text>{l.paidBy.length ? `Paid by ${l.paidBy.join(' and ')}.` : 'No funding pot pays for this cost.'}</Text>

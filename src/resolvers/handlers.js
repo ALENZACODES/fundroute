@@ -1,7 +1,7 @@
 // The app's backend logic, written against two small interfaces so it can be tested offline:
-//   store: { get(key), set(key, value) }               (Forge KVS in production)
+//   store: { get(key), set(key, value), delete(key) }  (Forge KVS in production)
 //   jira:  { permissions(projectKey), getIssues(keys), (Jira REST as the signed in user)
-//            findExampleIssues(projectKey), createExampleIssue(projectKey, summary) }
+//            findExampleIssues(projectKey), createWorkItems(projectKey, [{ summary, text, label? }]) }
 import {
   CATEGORIES,
   MAX_COSTS,
@@ -11,7 +11,9 @@ import {
   diffPlans,
   examplePlan,
   EXAMPLE_ISSUES,
+  EXAMPLE_LABEL,
   formatCents,
+  friendlyDate,
   normalizePlan,
   repairOptions,
   resultDelta,
@@ -19,18 +21,19 @@ import {
 } from '../engine/index.js';
 import { fingerprint } from '../engine/fingerprint.js';
 
+import { UserError } from './errors.js';
+
+export { UserError };
 export const MAX_RECEIPTS = 10;
+const MAX_FOLLOW_UPS = 50;
 
-export class UserError extends Error {
-  constructor(message, details) {
-    super(message);
-    this.userError = true;
-    this.details = details;
-  }
-}
-
+// One storage value per receipt, so a receipt can never push the others past the size limit of a
+// single Forge storage value. The list under receiptsKey holds only the short summary of each.
 const planKey = (projectId) => `plan:${projectId}`;
 const receiptsKey = (projectId) => `receipts:${projectId}`;
+const receiptKey = (projectId, id) => `receipt:${projectId}:${id}`;
+const exampleKey = (projectId) => `example:${projectId}`;
+const followUpsKey = (projectId) => `followups:${projectId}`;
 
 function projectFrom(context) {
   const p = context?.extension?.project;
@@ -75,7 +78,15 @@ async function linkedIssues(jira, projectKey, plan) {
   return { issues: found, problems };
 }
 
-async function compute(jira, projectKey, plan, receipts) {
+// Costs whose planned date differs from the due date of the work item they are linked to.
+// The planned date stays as typed; the page only points out the difference.
+function dateNotes(plan, issues) {
+  return plan.costs
+    .filter((c) => c.issueKey && issues[c.issueKey]?.dueDate && issues[c.issueKey].dueDate !== c.date)
+    .map((c) => ({ costId: c.id, issueKey: c.issueKey, plannedDate: c.date, dueDate: issues[c.issueKey].dueDate }));
+}
+
+async function compute(jira, projectKey, plan, latest) {
   const { plan: clean, errors } = normalizePlan(plan);
   if (errors.length) return { state: 'invalid', errors, plan: clean };
   const { issues, problems } = await linkedIssues(jira, projectKey, clean);
@@ -86,7 +97,6 @@ async function compute(jira, projectKey, plan, receipts) {
   const result = allocate(clean);
   const verification = verifyAllocation(clean, result);
   const fp = fingerprint(clean);
-  const latest = receipts[0];
   const comparison = latest
     ? {
         receiptId: latest.id,
@@ -104,6 +114,7 @@ async function compute(jira, projectKey, plan, receipts) {
     result,
     verification,
     repairs: repairOptions(clean, result),
+    dateNotes: dateNotes(clean, issues),
     options: Object.fromEntries(clean.costs.map((c) => [c.id, costOptions(clean, result, c.id)])),
     comparison,
   };
@@ -115,6 +126,10 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
   }
   async function readReceipts(projectId) {
     return (await store.get(receiptsKey(projectId))) || [];
+  }
+  async function readLatestReceipt(projectId) {
+    const first = (await readReceipts(projectId))[0];
+    return first ? (await store.get(receiptKey(projectId, first.id))) || undefined : undefined;
   }
 
   return {
@@ -130,7 +145,8 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         limits: { costs: MAX_COSTS, funds: MAX_FUNDS },
         canEditCosts: Boolean(perms.EDIT_ISSUES),
         canEditFunds: Boolean(perms.ADMINISTER_PROJECTS),
-        receipts: receipts.map((r) => ({ id: r.id, savedAt: r.savedAt, savedBy: r.savedBy, fingerprint: r.fingerprint, summary: r.summary })),
+        canCreateItems: Boolean(perms.CREATE_ISSUES),
+        receipts,
       };
     },
 
@@ -154,15 +170,16 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       const project = projectFrom(context);
       await requirePermission(jira, project.key);
       const plan = payload?.plan || (await readPlan(project.id));
-      return compute(jira, project.key, plan, await readReceipts(project.id));
+      return compute(jira, project.key, plan, await readLatestReceipt(project.id));
     },
 
-    // Records a dated receipt of the saved plan and its result.
+    // Records a dated receipt of the saved plan and its result. It keeps no work item titles or other
+    // text from Jira, only the plan, the allocation and the totals.
     async saveReceipt({ context, payload }) {
       const project = projectFrom(context);
       await requirePermission(jira, project.key, 'EDIT_ISSUES', 'You need permission to edit work items to save a receipt.');
-      const receipts = await readReceipts(project.id);
-      const out = await compute(jira, project.key, await readPlan(project.id), receipts);
+      const index = await readReceipts(project.id);
+      const out = await compute(jira, project.key, await readPlan(project.id), await readLatestReceipt(project.id));
       if (out.state !== 'ok') throw new UserError('The saved plan cannot be run yet. Fix the inputs first.', out.errors || out.problems);
       const receipt = {
         id: `r${Date.parse(now())}`,
@@ -174,38 +191,79 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         summary: summary(out.result),
         allocations: out.result.allocations,
         verified: out.verification.ok,
-        issues: Object.fromEntries(Object.entries(out.issues).map(([k, i]) => [k, { summary: i.summary, status: i.status }])),
       };
-      await store.set(receiptsKey(project.id), [receipt, ...receipts].slice(0, MAX_RECEIPTS));
-      return { receipt: { id: receipt.id, savedAt: receipt.savedAt, fingerprint: receipt.fingerprint, summary: receipt.summary } };
+      await store.set(receiptKey(project.id, receipt.id), receipt);
+      const short = { id: receipt.id, savedAt: receipt.savedAt, savedBy: receipt.savedBy, fingerprint: receipt.fingerprint, summary: receipt.summary };
+      const kept = [short, ...index].slice(0, MAX_RECEIPTS);
+      await store.set(receiptsKey(project.id), kept);
+      for (const old of index.filter((r) => !kept.some((k) => k.id === r.id))) await store.delete(receiptKey(project.id, old.id));
+      return { receipt: short };
     },
 
-    async getReceipt({ context, payload }) {
+    // Creates labelled example work items (reusing the ones made earlier, which are remembered by key
+    // because Jira's search can lag behind a create) and an example plan. Replacing a plan that already
+    // has content needs payload.replace, which the page only sends after a second click.
+    async loadExample({ context, payload }) {
       const project = projectFrom(context);
-      await requirePermission(jira, project.key);
-      const r = (await readReceipts(project.id)).find((x) => x.id === payload?.id);
-      if (!r) throw new UserError('That receipt no longer exists.');
-      return r;
-    },
-
-    // Creates labelled example work items (or reuses ones made earlier) and an example plan.
-    async loadExample({ context }) {
-      const project = projectFrom(context);
-      await requirePermission(jira, project.key, 'ADMINISTER_PROJECTS', 'Only a project administrator can load the example.');
-      const existing = await jira.findExampleIssues(project.key);
+      const perms = await requirePermission(jira, project.key, 'ADMINISTER_PROJECTS', 'Only a project administrator can load the example.');
+      if (!perms.CREATE_ISSUES) throw new UserError('You need permission to create work items in this project to load the example.');
+      const current = await readPlan(project.id);
+      if ((current.costs.length || current.funds.length) && !payload?.replace) {
+        throw new UserError('Loading the example replaces the plan saved for this project. Confirm to continue. Saved receipts are kept.');
+      }
+      const remembered = (await store.get(exampleKey(project.id))) || {};
+      const live = await jira.getIssues(Object.values(remembered));
       const keys = {};
-      let created = 0;
-      for (const it of EXAMPLE_ISSUES) {
-        const hit = existing.find((e) => e.summary === it.summary);
-        if (hit) keys[it.ref] = hit.key;
-        else {
-          keys[it.ref] = await jira.createExampleIssue(project.key, it.summary);
-          created++;
+      for (const [ref, key] of Object.entries(remembered)) {
+        if (live[key] && live[key].projectKey === project.key) keys[ref] = key;
+      }
+      const missing = EXAMPLE_ISSUES.filter((it) => !keys[it.ref]);
+      if (missing.length) {
+        const found = await jira.findExampleIssues(project.key);
+        for (const it of missing) {
+          const hit = found.find((e) => e.summary === it.summary);
+          if (hit) keys[it.ref] = hit.key;
         }
       }
+      const toCreate = EXAMPLE_ISSUES.filter((it) => !keys[it.ref]);
+      if (toCreate.length) {
+        const made = await jira.createWorkItems(project.key, toCreate.map((it) => ({
+          summary: it.summary, text: 'Made up example work item created by FundRoute. Safe to delete.', label: EXAMPLE_LABEL,
+        })));
+        toCreate.forEach((it, n) => { keys[it.ref] = made[n]; });
+      }
+      await store.set(exampleKey(project.id), keys);
       const { plan } = normalizePlan(examplePlan((ref) => keys[ref]));
       await store.set(planKey(project.id), plan);
-      return { plan, created, reused: EXAMPLE_ISSUES.length - created };
+      return { plan, created: toCreate.length, reused: EXAMPLE_ISSUES.length - toCreate.length };
+    },
+
+    // Turns one "what would close the gap" line into a Jira work item for whoever will ask the funder.
+    // The text comes from the server's own result, never from the page, and asking twice for the same
+    // line on the same plan returns the work item already made.
+    async createFollowUp({ context, payload }) {
+      const project = projectFrom(context);
+      await requirePermission(jira, project.key, 'CREATE_ISSUES', 'You need permission to create work items to make a follow-up.');
+      const plan = payload?.plan || (await readPlan(project.id));
+      const out = await compute(jira, project.key, plan, await readLatestReceipt(project.id));
+      if (out.state !== 'ok') throw new UserError('The plan cannot be checked yet, so there is nothing to follow up.');
+      const repair = out.repairs.find((r) => r.key === payload?.repairKey);
+      if (!repair) throw new UserError('That suggestion no longer applies to this plan. Check the plan again.');
+      const memoKey = `${repair.key}|${out.fingerprint}`;
+      const memo = (await store.get(followUpsKey(project.id))) || {};
+      if (memo[memoKey] && (await jira.getIssues([memo[memoKey].key]))[memo[memoKey].key]) {
+        return { key: memo[memoKey].key, title: memo[memoKey].title, reused: true };
+      }
+      const text = [
+        ...out.result.groups.map((g) => g.sentence),
+        `Suggested change: ${repair.sentence}`,
+        'Nothing changes in FundRoute until the funder agrees and the plan is edited.',
+        `Made from the FundRoute plan with fingerprint ${out.fingerprint}.`,
+      ].join(' ');
+      const [key] = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]);
+      const entries = Object.entries({ ...memo, [memoKey]: { key, title: repair.title } }).slice(-MAX_FOLLOW_UPS);
+      await store.set(followUpsKey(project.id), Object.fromEntries(entries));
+      return { key, title: repair.title, reused: false };
     },
 
     // For the work item panel: the cost lines on this work item and how the latest receipt pays them.
@@ -215,14 +273,13 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       const issueKey = context?.extension?.issue?.key;
       if (!issueKey) throw new UserError('Open this panel from a work item.');
       const plan = normalizePlan(await readPlan(project.id)).plan;
-      const receipts = await readReceipts(project.id);
+      const latest = await readLatestReceipt(project.id);
       const lines = plan.costs.filter((c) => c.issueKey === issueKey);
-      const latest = receipts[0];
       const current = latest ? latest.fingerprint === fingerprint(plan) : false;
       const fundName = (id, from) => from.funds.find((f) => f.id === id)?.name || id;
       return {
         issueKey,
-        lines: lines.map((c) => ({ id: c.id, label: c.label, category: c.category, date: c.date, amount: formatCents(c.amountCents) })),
+        lines: lines.map((c) => ({ id: c.id, label: c.label, category: c.category, date: friendlyDate(c.date), amount: formatCents(c.amountCents) })),
         receipt: latest
           ? {
               savedAt: latest.savedAt,
@@ -254,6 +311,8 @@ export function safe(fn) {
       return { ok: true, data: await fn(req) };
     } catch (e) {
       if (e.userError) return { ok: false, error: e.message, details: e.details || null };
+      // Let Forge handle a sign in problem itself instead of hiding it behind a generic message.
+      if (e?.status === 401 || /NEEDS_AUTHENTICATION/.test(`${e?.name} ${e?.message}`)) throw e;
       console.error('FundRoute error', e?.message);
       return { ok: false, error: 'Something went wrong. Try again, and check the app logs if it keeps happening.' };
     }

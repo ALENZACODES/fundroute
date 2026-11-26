@@ -38,10 +38,15 @@ import {
   deltaText,
   errorsFor,
   formatCents,
+  friendlyDateTime,
   fromDraft,
   fundRows,
+  groupTitle,
   headline,
+  outFromError,
   sameDraft,
+  stateLabel,
+  statusLabel,
   toDraft,
 } from './view.js';
 
@@ -88,7 +93,7 @@ function CostsEditor({ draft, setDraft, categories, errors, disabled, limit }) {
                 <Textfield id={`work-item-${c.id}`} value={c.issueKey} isDisabled={disabled} width={120} placeholder="FR-12" onChange={(ev) => update(c.id, { issueKey: ev.target.value })} />
               </Field>
               <Field id={`category-${c.id}`} label="Category" error={e.category}>
-                <Select id={`category-${c.id}`} value={opt(c.category)} isDisabled={disabled} options={categories.map(opt)} onChange={(o) => update(c.id, { category: o?.value || '' })} />
+                <Select inputId={`category-${c.id}`} value={opt(c.category)} isDisabled={disabled} options={categories.map(opt)} onChange={(o) => update(c.id, { category: o?.value || '' })} />
               </Field>
               <Field id={`planned-date-${c.id}`} label="Planned date" error={e.date}>
                 <DatePicker id={`planned-date-${c.id}`} value={c.date} isDisabled={disabled} onChange={(v) => update(c.id, { date: v })} />
@@ -96,9 +101,9 @@ function CostsEditor({ draft, setDraft, categories, errors, disabled, limit }) {
               <Field id={`amount-cad-${c.id}`} label="Amount (CAD)" error={e.amount}>
                 <Textfield id={`amount-cad-${c.id}`} value={c.amount} isDisabled={disabled} width={140} placeholder="12000" onChange={(ev) => update(c.id, { amount: ev.target.value })} />
               </Field>
-              <Field label=" ">
+              <Box paddingBlockStart="space.300">
                 <Button appearance="subtle" isDisabled={disabled} onClick={() => remove(c.id)}>Remove</Button>
-              </Field>
+              </Box>
             </Inline>
           </Box>
         );
@@ -137,12 +142,12 @@ function FundsEditor({ draft, setDraft, categories, errors, disabled, limit }) {
                 <Field id={`last-eligible-date-${f.id}`} label="Last eligible date" error={e.end}>
                   <DatePicker id={`last-eligible-date-${f.id}`} value={f.end} isDisabled={disabled} onChange={(v) => update(f.id, { end: v })} />
                 </Field>
-                <Field label=" ">
+                <Box paddingBlockStart="space.300">
                   <Button appearance="subtle" isDisabled={disabled} onClick={() => remove(f.id)}>Remove</Button>
-                </Field>
+                </Box>
               </Inline>
               <Field id={`may-pay-for-${f.id}`} label="May pay for" error={e.categories}>
-                <Select id={`may-pay-for-${f.id}`} isMulti value={f.categories.map(opt)} isDisabled={disabled} options={categories.map(opt)} onChange={(os) => update(f.id, { categories: (os || []).map((o) => o.value) })} />
+                <Select inputId={`may-pay-for-${f.id}`} isMulti value={f.categories.map(opt)} isDisabled={disabled} options={categories.map(opt)} onChange={(os) => update(f.id, { categories: (os || []).map((o) => o.value) })} />
               </Field>
               <Field id={`where-the-rule-comes-from-optional-${f.id}`} label="Where the rule comes from (optional)">
                 <Textfield id={`where-the-rule-comes-from-optional-${f.id}`} value={f.note} isDisabled={disabled} placeholder="Funding agreement, section 4" onChange={(ev) => update(f.id, { note: ev.target.value })} />
@@ -166,7 +171,7 @@ function IssueLink({ siteUrl, issueKey }) {
   return <Link href={`${siteUrl || ''}/browse/${issueKey}`}>{issueKey}</Link>;
 }
 
-function Result({ out, siteUrl }) {
+function Result({ out, siteUrl, canCreate, followUps, onFollowUp, busy }) {
   const [costId, setCostId] = useState(null);
   if (!out) return <Text>Press Check plan to see whether the funding rules can cover every cost.</Text>;
   const h = headline(out);
@@ -191,7 +196,7 @@ function Result({ out, siteUrl }) {
       </SectionMessage>
 
       {r.groups.map((g, i) => (
-        <SectionMessage key={i} appearance="warning" title={`Why: shortfall group ${i + 1}`}>
+        <SectionMessage key={i} appearance="warning" title={groupTitle(g)}>
           <Text>{g.sentence}</Text>
           {g.idleFunds.map((x) => (
             <Text key={x.fundId}>{x.sentence}</Text>
@@ -202,11 +207,28 @@ function Result({ out, siteUrl }) {
       {out.repairs.length ? (
         <Stack space="space.100">
           <Heading size="small">What would close the gap</Heading>
-          <Text>Each line reruns the allocation with one rule relaxed. Nothing is changed. A funding rule only changes when the funder agrees to it in writing.</Text>
+          <Text>Each line reruns the allocation with one rule relaxed, for pots that still have money left and costs they cannot pay (the best five are shown). Nothing is changed. A funding rule only changes when the funder agrees to it in writing.</Text>
           <List type="unordered">
-            {out.repairs.map((o) => (
-              <ListItem key={o.key}><Text>{o.sentence}</Text></ListItem>
-            ))}
+            {out.repairs.map((o) => {
+              const made = followUps[`${o.key}|${out.fingerprint}`];
+              return (
+                <ListItem key={o.key}>
+                  <Stack space="space.050">
+                    <Text>{o.sentence}</Text>
+                    {made ? (
+                      <Inline space="space.100">
+                        <Text>{made.reused ? 'Follow-up already made:' : 'Follow-up created:'}</Text>
+                        <IssueLink siteUrl={siteUrl} issueKey={made.key} />
+                      </Inline>
+                    ) : canCreate ? (
+                      <Box xcss={narrow}>
+                        <Button appearance="subtle" isDisabled={Boolean(busy)} onClick={() => onFollowUp(o.key)}>Create follow-up work item</Button>
+                      </Box>
+                    ) : null}
+                  </Stack>
+                </ListItem>
+              );
+            })}
           </List>
         </Stack>
       ) : null}
@@ -221,7 +243,7 @@ function Result({ out, siteUrl }) {
               { key: 'l', content: x.label },
               { key: 'i', content: <Stack space="space.0"><IssueLink siteUrl={siteUrl} issueKey={x.issueKey} />{x.issueStatus ? <Text size="small">{x.issueStatus}</Text> : null}</Stack> },
               { key: 'c', content: x.category },
-              { key: 'd', content: x.date },
+              { key: 'd', content: x.dueNote ? <Stack space="space.0"><Text>{x.date}</Text><Text size="small">{x.dueNote}</Text></Stack> : x.date },
               { key: 'a', content: x.amount },
               { key: 'p', content: x.paidBy },
               { key: 's', content: x.short ? <Lozenge appearance="removed">{x.short}</Lozenge> : <Lozenge appearance="success">covered</Lozenge> },
@@ -252,7 +274,7 @@ function Result({ out, siteUrl }) {
           {(out.options[chosen] || []).map((o) => (
             <ListItem key={o.fundId}>
               <Inline space="space.100">
-                <Lozenge appearance={o.state === 'pays' ? 'success' : o.state === 'blocked' ? 'removed' : 'default'}>{o.state}</Lozenge>
+                <Lozenge appearance={o.state === 'pays' ? 'success' : o.state === 'blocked' ? 'removed' : 'default'}>{stateLabel(o.state)}</Lozenge>
                 <Text>{`${fundName.get(o.fundId)}: ${o.text}`}</Text>
               </Inline>
             </ListItem>
@@ -292,13 +314,13 @@ function Receipts({ receipts }) {
   if (!receipts.length) return <Text>No receipts yet. A receipt records the exact inputs and result of a saved plan, with the date and who saved it.</Text>;
   return (
     <DynamicTable
-      head={{ cells: ['Saved (UTC)', 'By', 'Result', 'Allocated', 'Not covered', 'Fingerprint'].map((c) => ({ key: c, content: c })) }}
+      head={{ cells: ['Saved', 'By', 'Result', 'Allocated', 'Not covered', 'Fingerprint'].map((c) => ({ key: c, content: c })) }}
       rows={receipts.map((r) => ({
         key: r.id,
         cells: [
-          { key: 'd', content: r.savedAt.slice(0, 16).replace('T', ' ') },
+          { key: 'd', content: friendlyDateTime(r.savedAt) },
           { key: 'b', content: r.savedBy ? <User accountId={r.savedBy} /> : 'unknown' },
-          { key: 's', content: <Lozenge appearance={r.summary.status === 'funded' ? 'success' : 'moved'}>{r.summary.status}</Lozenge> },
+          { key: 's', content: <Lozenge appearance={r.summary.status === 'funded' ? 'success' : 'moved'}>{statusLabel(r.summary.status)}</Lozenge> },
           { key: 'a', content: formatCents(r.summary.allocatedCents) },
           { key: 'n', content: formatCents(r.summary.shortfallCents) },
           { key: 'f', content: r.fingerprint },
@@ -316,6 +338,8 @@ function App() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState(null);
   const [tab, setTab] = useState(0);
+  const [followUps, setFollowUps] = useState({});
+  const [confirmReload, setConfirmReload] = useState(false);
 
   const load = async () => {
     const s = await call('getState');
@@ -324,8 +348,16 @@ function App() {
     return s;
   };
 
+  // Open on the Result tab with the check already run when a saved plan has something to check.
   useEffect(() => {
-    load().catch((e) => setError(e.message));
+    load()
+      .then(async (s) => {
+        if (s.plan.costs.length && s.plan.funds.length) {
+          setOut(await call('run', {}));
+          setTab(2);
+        }
+      })
+      .catch((e) => setError(e.message));
   }, []);
 
   const act = async (name, fn) => {
@@ -335,7 +367,8 @@ function App() {
       await fn();
     } catch (e) {
       setError(e.message);
-      if (e.details) setOut({ state: 'invalid', errors: e.details.filter((d) => d.where), problems: [] });
+      const shown = outFromError(e.details);
+      if (shown) setOut(shown);
     } finally {
       setBusy('');
     }
@@ -360,6 +393,10 @@ function App() {
     await load();
     setOut(await call('run', {}));
   });
+  const followUp = (repairKey) => act('followup', async () => {
+    const made = await call('createFollowUp', { plan: out.plan, repairKey });
+    setFollowUps({ ...followUps, [`${repairKey}|${out.fingerprint}`]: made });
+  });
   const receipt = () => act('receipt', async () => {
     await call('saveReceipt', {});
     await load();
@@ -367,7 +404,13 @@ function App() {
     setTab(3);
   });
   const example = () => act('example', async () => {
-    await call('loadExample');
+    // Replacing a plan that has content takes a second click.
+    if (!empty && !confirmReload) {
+      setConfirmReload(true);
+      return;
+    }
+    setConfirmReload(false);
+    await call('loadExample', { replace: !empty });
     await load();
     setOut(await call('run', {}));
     setTab(2);
@@ -397,8 +440,10 @@ function App() {
         <Button onClick={save} isDisabled={Boolean(busy) || !dirty || (!state.canEditCosts && !state.canEditFunds)}>Save plan</Button>
         <Button onClick={() => setDraft(saved)} isDisabled={Boolean(busy) || !dirty}>Discard changes</Button>
         <Button onClick={receipt} isDisabled={Boolean(busy) || dirty || empty || !state.canEditCosts}>Save receipt</Button>
-        {!empty && state.canEditFunds ? <Button appearance="subtle" onClick={example} isDisabled={Boolean(busy)}>Reload example</Button> : null}
+        {!empty && state.canEditFunds ? <Button appearance={confirmReload ? 'warning' : 'subtle'} onClick={example} isDisabled={Boolean(busy)}>{confirmReload ? 'Replace my plan with the example' : 'Reload example'}</Button> : null}
+        {confirmReload ? <Button appearance="subtle" onClick={() => setConfirmReload(false)}>Keep my plan</Button> : null}
       </ButtonGroup>
+      {confirmReload ? <Text>Reloading the example replaces the plan saved for this project. Saved receipts are kept.</Text> : null}
       {dirty ? <Text size="small">Check plan works on unsaved changes. Receipts are only saved from a saved plan.</Text> : null}
 
       <Tabs id="fundroute-tabs" selected={tab} onChange={setTab}>
@@ -421,7 +466,7 @@ function App() {
         </TabPanel>
         <TabPanel>
           <Box paddingBlock="space.200">
-            <Result out={out} siteUrl={siteUrl} />
+            <Result out={out} siteUrl={siteUrl} canCreate={state.canCreateItems} followUps={followUps} onFollowUp={followUp} busy={busy} />
           </Box>
         </TabPanel>
         <TabPanel>

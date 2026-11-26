@@ -1,4 +1,4 @@
-import { inWindow } from './dates.js';
+import { friendlyDate, inWindow } from './dates.js';
 
 // Why can this pot not pay for this cost? An empty list means it can.
 export function blockReasons(fund, cost) {
@@ -10,9 +10,9 @@ export function blockReasons(fund, cost) {
     });
   }
   if (cost.date < fund.start) {
-    reasons.push({ code: 'before', text: `${cost.label} is planned for ${cost.date}, before ${fund.name} opens on ${fund.start}.` });
+    reasons.push({ code: 'before', text: `${cost.label} is planned for ${friendlyDate(cost.date)}, before ${fund.name} opens on ${friendlyDate(fund.start)}.` });
   } else if (!inWindow(cost.date, fund.start, fund.end)) {
-    reasons.push({ code: 'after', text: `${cost.label} is planned for ${cost.date}, after ${fund.name} closes on ${fund.end}.` });
+    reasons.push({ code: 'after', text: `${cost.label} is planned for ${friendlyDate(cost.date)}, after ${fund.name} closes on ${friendlyDate(fund.end)}.` });
   }
   return reasons;
 }

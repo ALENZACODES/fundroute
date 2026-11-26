@@ -17,7 +17,7 @@ test('funds everything when the rules allow it', () => {
   assert.ok(verifyAllocation(p, r).ok);
 });
 
-test('the synthetic case from the brief: totals balance, labour is short by CAD 2,000', () => {
+test('a made up case where the totals balance and labour is still short by CAD 2,000', () => {
   const p = plan(
     [fund('lab', ['Staff'], 1_000_000), fund('eq', ['Equipment'], 1_000_000)],
     [cost('w', 'Staff', 1_200_000, '2027-06-01', 'Labour'), cost('e', 'Equipment', 800_000, '2027-06-01', 'Equipment')],

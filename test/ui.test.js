@@ -34,8 +34,10 @@ async function bundle(entry) {
 }
 
 async function mount(entry, context = ctx, setup = {}) {
-  const f = fakes(setup);
+  const { before, ...fakeSetup } = setup;
+  const f = fakes(fakeSetup);
   globalThis.__forgeInvoke = (name, payload) => safe(f.h[name])({ payload, context });
+  if (before) await before(f);
   await import(`${pathToFileURL(await bundle(entry)).href}?t=${Date.now()}${Math.random()}`);
   let r;
   await act(async () => {
@@ -145,6 +147,117 @@ test('work item panel: shows how the last receipt pays this item', async () => {
   assert.match(t, /Kitchen equipment/);
   assert.match(t, /current/);
   assert.match(t, /Paid by Example equipment fund: CAD 5,000.00/);
+});
+
+const selectedTab = (r) => r.root.find((n) => n.type === 'Tabs').props.selected;
+
+test('project page: with a saved plan it opens on the Result tab with the check already run', async () => {
+  const { r } = await mount('index.jsx', ctx, { before: (f) => f.h.loadExample({ context: ctx }) });
+  assert.equal(selectedTab(r), 2);
+  const t = text(r);
+  assert.match(t, /CAD 1,500.00 cannot be covered, even though the totals balance/);
+  assert.doesNotMatch(t, /Press Check plan to see/);
+});
+
+test('project page: with nothing saved it opens on the Costs tab and runs nothing', async () => {
+  const { r } = await mount('index.jsx');
+  assert.equal(selectedTab(r), 0);
+  assert.match(text(r), /Start with your own numbers/);
+});
+
+test('project page: a refused receipt with missing work items says inputs are incomplete, not zero fields', async () => {
+  const { r, f } = await mount('index.jsx', ctx, { before: (f) => f.h.loadExample({ context: ctx }) });
+  const plan = f.data.get('plan:10000');
+  plan.costs[0].issueKey = 'FR-999';
+  f.data.set('plan:10000', plan);
+  await click(r, 'Save receipt');
+  const t = text(r);
+  assert.match(t, /The saved plan cannot be run yet/);
+  assert.match(t, /Inputs are incomplete/);
+  assert.match(t, /FR-999 cannot be found/);
+  assert.doesNotMatch(t, /0 field/);
+});
+
+test('project page: plain wording for dates, results and pots', async () => {
+  const { r } = await mount('index.jsx', ctx, { before: (f) => f.h.loadExample({ context: ctx }) });
+  await click(r, 'Save receipt');
+  const t = text(r);
+  assert.match(t, /Why CAD 1,500.00 cannot be covered/);
+  assert.match(t, /Mar 15, 2027/);
+  assert.match(t, /Jan 1, 2027 to Jun 30, 2027/);
+  assert.match(t, /Short/);
+  assert.match(t, /Not allowed/);
+  assert.match(t, /Allowed, not needed|Pays/);
+  assert.doesNotMatch(t, /2027-\d\d-\d\d/);
+  assert.doesNotMatch(t, /Why: shortfall group|\bblocked\b|\bunused\b/);
+  assert.doesNotMatch(t, /(?<!fully )\bfunded\b(?! within)/);
+});
+
+test('project page: a suggested change can be turned into a work item, once', async () => {
+  const { r, f } = await mount('index.jsx', ctx, { before: (f) => f.h.loadExample({ context: ctx }) });
+  assert.match(text(r), /If Example equipment fund also pays for Contractors costs/);
+  const before = Object.keys(f.jira.issues).length;
+  const first = r.root.findAll((n) => n.type === 'Button' && [].concat(n.props.children).join('') === 'Create follow-up work item')[0];
+  await act(async () => first.props.onClick());
+  await settle();
+  const keys = Object.keys(f.jira.issues);
+  assert.equal(keys.length, before + 1);
+  const made = f.jira.issues[keys[keys.length - 1]];
+  assert.equal(made.summary, 'Ask Example equipment fund to also pay for Contractors costs (covers CAD 1,500.00)');
+  assert.match(text(r), /Follow-up created:/);
+  const links = r.root.findAll((n) => n.type === 'Link').map((n) => n.props.href);
+  assert.ok(links.includes(`https://example.atlassian.net/browse/${made.key}`));
+});
+
+test('project page: no follow-up button without permission to create work items', async () => {
+  const perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: true, ADMINISTER_PROJECTS: true, CREATE_ISSUES: false };
+  const { r } = await mount('index.jsx', ctx, { before: async (f) => { f.jira.perms = { ...perms, CREATE_ISSUES: true }; await f.h.loadExample({ context: ctx }); f.jira.perms = perms; } , perms });
+  assert.equal(r.root.findAll((n) => n.type === 'Button' && [].concat(n.props.children).join('') === 'Create follow-up work item').length, 0);
+});
+
+test('project page: Reload example asks first and keeps the plan until the second click', async () => {
+  const { r, f } = await mount('index.jsx', ctx, { before: (f) => f.h.loadExample({ context: ctx }) });
+  const mine = structuredClone(f.data.get('plan:10000'));
+  mine.costs[0].label = 'My own wages line';
+  f.data.set('plan:10000', mine);
+  await click(r, 'Reload example');
+  assert.equal(f.data.get('plan:10000').costs[0].label, 'My own wages line');
+  assert.match(text(r), /replaces the plan saved for this project/);
+  await click(r, 'Replace my plan with the example');
+  assert.equal(f.data.get('plan:10000').costs[0].label, 'Program coordinator wages');
+});
+
+// The installed @atlaskit/forge-react-types package lists the props each UI Kit component accepts.
+// Collect the names it lists and check that every prop the pages pass is one of them.
+const TYPES_DIR = path.join(here, '..', 'node_modules', '@atlaskit', 'forge-react-types', 'dist', 'types', 'components', '__generated__');
+
+function allowedProps(component) {
+  const file = path.join(TYPES_DIR, `${component}Props.codegen.d.ts`);
+  if (!fs.existsSync(file)) return null;
+  const src = fs.readFileSync(file, 'utf8');
+  const names = new Set(['key', 'children']);
+  for (const m of src.matchAll(/Pick<[\s\S]*?>(?=\s*[&;])/g)) for (const n of m[0].matchAll(/'([A-Za-z]+)'/g)) names.add(n[1]);
+  for (const m of src.matchAll(/^\s{4}([A-Za-z]+)\??:/gm)) names.add(m[1]);
+  return names;
+}
+
+function propProblems(r) {
+  const problems = [];
+  for (const n of r.root.findAll((x) => typeof x.type === 'string')) {
+    const allowed = allowedProps(n.type);
+    if (!allowed) continue;
+    for (const k of Object.keys(n.props)) if (!allowed.has(k)) problems.push(`${n.type} does not list the prop "${k}"`);
+  }
+  return [...new Set(problems)];
+}
+
+test('the props the pages pass are props the installed UI Kit types list', async () => {
+  const { r } = await mount('index.jsx', ctx, { before: (f) => f.h.loadExample({ context: ctx }) });
+  await click(r, 'Save receipt');
+  assert.deepEqual(propProblems(r), []);
+  const { r: empty } = await mount('index.jsx');
+  assert.deepEqual(propProblems(empty), []);
+  assert.ok(allowedProps('Tabs').has('selected') && allowedProps('Tabs').has('onChange'), 'Tabs can be controlled');
 });
 
 test('every stand in component exists in the real @forge/react', async () => {

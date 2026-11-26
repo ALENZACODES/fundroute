@@ -1,4 +1,5 @@
 import { allocate } from './allocate.js';
+import { friendlyDate } from './dates.js';
 import { blockReasons } from './eligibility.js';
 import { formatCents } from './money.js';
 
@@ -8,11 +9,11 @@ import { formatCents } from './money.js';
 export function repairOptions(plan, result, limit = 5) {
   if (result.status !== 'short') return [];
   const tried = new Map();
-  const tryPlan = (key, text, kind, nextPlan) => {
+  const tryPlan = (key, text, action, kind, nextPlan) => {
     if (tried.has(key)) return;
     const r = allocate(nextPlan);
     const gain = r.allocatedCents - result.allocatedCents;
-    tried.set(key, { key, kind, text, gainCents: gain, shortfallAfterCents: r.shortfallCents });
+    tried.set(key, { key, kind, text, action, gainCents: gain, shortfallAfterCents: r.shortfallCents });
   };
 
   for (const group of result.groups) {
@@ -25,15 +26,18 @@ export function repairOptions(plan, result, limit = 5) {
           tryPlan(
             `cat:${fund.id}:${cost.category}`,
             `${fund.name} also pays for ${cost.category} costs`,
+            `Ask ${fund.name} to also pay for ${cost.category} costs`,
             'fund rule',
             withFund(plan, fund.id, (f) => ({ ...f, categories: [...f.categories, cost.category] })),
           );
         }
         if (codes.length === 1 && (codes[0] === 'after' || codes[0] === 'before')) {
           const newDate = codes[0] === 'after' ? fund.end : fund.start;
+          const what = cost.issueKey ? `${cost.label} (${cost.issueKey})` : cost.label;
           tryPlan(
             `date:${cost.id}:${fund.id}`,
-            `${cost.label} is moved to ${newDate}, inside the dates of ${fund.name}`,
+            `${what} is moved to ${friendlyDate(newDate)}, inside the dates of ${fund.name}`,
+            `Move ${what} to ${friendlyDate(newDate)}, inside the dates of ${fund.name}`,
             'cost date',
             withCost(plan, cost.id, (c) => ({ ...c, date: newDate })),
           );
@@ -45,7 +49,11 @@ export function repairOptions(plan, result, limit = 5) {
     .filter((o) => o.gainCents > 0)
     .sort((a, b) => b.gainCents - a.gainCents || a.key.localeCompare(b.key))
     .slice(0, limit)
-    .map((o) => ({ ...o, sentence: `If ${o.text}: covers ${formatCents(o.gainCents)} more${o.shortfallAfterCents === 0 ? ', and the plan is fully funded' : ''}.` }));
+    .map((o) => ({
+      ...o,
+      sentence: `If ${o.text}: covers ${formatCents(o.gainCents)} more${o.shortfallAfterCents === 0 ? ', and the plan is fully funded' : ''}.`,
+      title: `${o.action} (covers ${formatCents(o.gainCents)})`.slice(0, 250),
+    }));
 }
 
 function withFund(plan, id, fn) {

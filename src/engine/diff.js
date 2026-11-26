@@ -1,3 +1,4 @@
+import { friendlyDate } from './dates.js';
 import { formatCents } from './money.js';
 
 const COST_FIELDS = ['label', 'issueKey', 'category', 'date', 'amountCents'];
@@ -6,6 +7,7 @@ const FUND_FIELDS = ['name', 'categories', 'start', 'end', 'availableCents'];
 function show(field, v) {
   if (field.endsWith('Cents')) return formatCents(v);
   if (Array.isArray(v)) return v.join(', ') || 'none';
+  if (field === 'date' || field === 'start' || field === 'end') return v === '' ? 'blank' : friendlyDate(v);
   return v === '' ? 'blank' : String(v);
 }
 

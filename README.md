@@ -10,6 +10,10 @@ A community program often runs on several pots of money at once: a city grant, a
 
 Spotting this by hand means trying combinations of pots and costs until something fits, and a first come, first served approach can miss an allocation that does exist. FundRoute does that search exactly, inside the Jira project where the work is already planned, and shows its working.
 
+### Why not a spreadsheet or a budget app
+
+A spreadsheet shows that the totals balance. It does not tell you which costs are stuck, because that needs someone to try combinations of pots and rules. A budget tracker compares what was spent with one budget; FundRoute works earlier, before money is committed, across several pots that each have their own category and date rules, and it proves a shortfall instead of only reporting a total. I have not compared it with specific budget apps, so this is about the kind of tool, not any one product.
+
 Who it is for: a program coordinator or finance lead in a nonprofit or community group that already plans its work in Jira. It is not for teams that do not use Jira.
 
 ## What it does
@@ -18,18 +22,18 @@ On a **project page** in Jira:
 
 - **Costs:** up to 20 cost lines. Each has a name, the work item it belongs to (for example FR-12), a category, a planned date and an amount in CAD.
 - **Funding pots:** up to 5. Each has the amount left to spend, the cost categories it may pay for, the first and last eligible dates, and an optional note on where the rule comes from.
-- **Check plan** works on unsaved edits, so you can try a change before saving it.
+- **Check plan** works on unsaved edits, so you can try a change before saving it. When a saved plan exists, the page opens on the Result tab with the check already run.
 - **Result:**
   - a headline that says whether every cost can be paid within the rules, or how much cannot be covered and whether the totals balance anyway;
   - for each shortfall, one sentence that proves it, for example: *"Program coordinator wages, Cooking instructor fees, Hall rental and Flyers and outreach need CAD 19,500.00, but the only pots allowed to pay for them (Example city grant and Example foundation grant) hold CAD 18,000.00 in total, so CAD 1,500.00 cannot be covered."*;
   - the pots that still have money but cannot help, and why;
-  - **what would close the gap:** the allocation rerun with one rule relaxed at a time (a pot allowing one more category, or a cost moved inside a pot's dates), with the exact extra amount each change would cover. Nothing is changed; a funding rule only changes when the funder agrees to it;
-  - the allocation itself, cost by cost, with links to the work items and their status;
+  - **what would close the gap:** the allocation rerun with one rule relaxed at a time (a pot allowing one more category, or a cost moved inside a pot's dates), with the exact extra amount each change would cover. It only tries pots that still have money left and costs they cannot pay, and shows the best five. Nothing is changed; a funding rule only changes when the funder agrees to it. Next to each line, **Create follow-up work item** makes a Jira work item such as "Ask Example equipment fund to also pay for Contractors costs (covers CAD 1,500.00)", whose description holds the proof sentence and the suggested change, and shows its key as a link. The text is written by the server from its own result, and pressing the button twice for the same suggestion on the same plan returns the work item already made;
+  - the allocation itself, cost by cost, with links to the work items and their status, and a note where a work item's due date differs from the planned date typed on the cost line (the planned date is not changed);
   - how much of each pot is used;
   - for any cost, why each pot can or cannot pay for it;
   - an independent check of the result (see below).
-- **Receipts:** saving a receipt records the exact inputs, the result, the date and who saved it. Later edits are compared with the latest receipt, change by change, with the effect on the amount covered.
-- **Load example:** creates six work items labelled `fundroute-example` in the project and a made up plan where the totals balance but CAD 1,500.00 cannot be covered. Loading it twice reuses the same work items.
+- **Receipts:** saving a receipt records the exact inputs, the result, the date and who saved it. It does not keep work item titles. Later edits are compared with the latest receipt, change by change, with the effect on the amount covered.
+- **Load example:** creates six work items labelled `fundroute-example` in the project and a made up plan where the totals balance but CAD 1,500.00 cannot be covered. The keys of those work items are remembered, so loading it again reuses them even if Jira's search has not caught up. Loading it again when the project already has a plan asks for a second click first, because it replaces that plan (saved receipts are kept). If the project's create screen has no labels field, the work items are made without the label.
 
 On each **work item**, a panel shows the cost lines linked to it and how the latest receipt pays for them, and says if the plan has changed since.
 
@@ -51,14 +55,14 @@ Every result comes from this fixed calculation. The app makes no calls outside J
 ## Forge and Jira
 
 - Modules: `jira:projectPage` (UI Kit), `jira:issuePanel` (UI Kit), and one resolver function.
-- Storage: Forge key value storage (`@forge/kvs`), one plan and up to 10 receipts per project.
+- Storage: Forge key value storage (`@forge/kvs`). Per project: one plan, a short list of the last 10 receipts, each receipt as its own value (so ten receipts can never push one value past the size limit of a single storage value), the keys of the example work items, and the follow-ups already made.
 - Jira calls are made as the signed in user (`asUser`), so FundRoute never shows a work item the person could not open:
   - permissions for the project, to decide who may edit;
   - each linked work item, to show its title and status and to make sure it exists and belongs to this project;
-  - creating the example work items, only when someone presses Load example.
+  - creating the example work items, only when someone presses Load example, and one follow-up work item only when someone presses Create follow-up work item.
 - Scopes: `storage:app`, `read:jira-work`, `write:jira-work`. No egress, no licensing.
-- Who can do what: anyone who can browse the project can view and check plans. Editing cost lines and saving receipts needs permission to edit work items. Editing funding pots and loading the example needs project administration.
-- If a linked work item is missing, or belongs to another project, the result says the inputs are incomplete and shows no allocation. Leaving a cost out quietly could make a short plan look funded.
+- Who can do what: anyone who can browse the project can open the page and check plans, as long as they can also open every work item the plan links to (see the next point). Editing cost lines and saving receipts needs permission to edit work items. Editing funding pots needs project administration. Loading the example needs project administration and permission to create work items. Creating a follow-up needs permission to create work items.
+- If a linked work item is missing, belongs to another project, or is one the signed in person cannot open (for example under issue level security), the result says the inputs are incomplete and shows no allocation. Leaving a cost out quietly could make a short plan look funded. So someone who can browse the project but not one linked work item sees "inputs are incomplete" for the whole plan; this is deliberate.
 - The project comes from the Forge context on the server, never from the page, so one project cannot read or overwrite another project's plan.
 
 ## Try it without a Jira site
@@ -73,7 +77,7 @@ npm test
 npm run demo
 ```
 
-You should see `tests 66` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
+The repository is private for now, so the clone line works once it is made public. You should see `tests 85` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
 
 ```
 == Made up example, as loaded
@@ -93,20 +97,21 @@ See [DEPLOY.md](DEPLOY.md). The short version: `forge register`, `forge deploy -
 
 ## Tests
 
-`npm test` runs 66 tests with Node's built in test runner:
+`npm test` runs 85 tests with Node's built in test runner:
 
 - money parsing and formatting in cents, date checks, and validation of every field;
 - allocation cases: fully funded, the balanced but short case, a cost no pot may pay for, date window edges, splitting a cost to the cent, a case a first come, first served approach gets wrong, two separate shortages, tie break rules, and the full size of 5 pots and 20 costs;
 - 400 random small plans checked against a brute force answer worked out a different way (Hall's condition over every subset of costs), and every result passing the independent checker;
 - the checker catching tampered results;
 - the what if suggestions, the plan comparison and the input fingerprint;
-- the server handlers with fake storage and a fake Jira: permissions, incomplete inputs, receipts, the example loader and the work item panel;
-- the real UI Kit pages rendered with stand ins for `@forge/react` and `@forge/bridge`, clicking through loading the example, changing a rule, checking the draft, saving, and saving a receipt;
+- the server handlers with fake storage and a fake Jira: permissions, incomplete inputs, receipts (one storage value each, no work item titles), the example loader (including Jira search lagging and a plan that must not be replaced without a second click), follow-up work items, due date notes and the work item panel;
+- the page code of both UI Kit pages rendered against stand ins for `@forge/react` and `@forge/bridge`, clicking through opening on the Result tab, loading the example, changing a rule, checking the draft, saving, saving a receipt, a refused receipt, and creating a follow-up. Every stand in component must exist in the real `@forge/react`, and every prop the pages pass must be listed in the installed `@atlaskit/forge-react-types`. The stand ins are not the real renderer, so how the pages look in Jira has not been checked yet (see DEPLOY.md);
 - the manifest, checked with the Forge manifest validator and linter.
 
 ## Limits of this version
 
-- One plan per project, CAD only, up to 20 cost lines and 5 funding pots.
+- One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
+- Nothing here has run on Forge or in a real Jira project yet. The Jira calls are tested against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.
 - The rules are what the user types in. FundRoute does not read funding agreements.
 - A receipt is a dated record of a calculation, not a commitment of money.
