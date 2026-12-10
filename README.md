@@ -35,7 +35,7 @@ On a **project page** in Jira:
 - **Receipts:** saving a receipt records the exact inputs, the result, the date and who saved it. It does not keep work item titles. Later edits are compared with the latest receipt, change by change, with the effect on the amount covered.
 - **Load example:** creates six work items labelled `fundroute-example` in the project and a made up plan where the totals balance but CAD 1,500.00 cannot be covered. The keys of those work items are remembered, so loading it again reuses them even if Jira's search has not caught up. Loading it again when the project already has a plan asks for a second click first, because it replaces that plan (saved receipts are kept). If the project's create screen has no labels field, the work items are made without the label.
 
-On each **work item**, a panel shows the cost lines linked to it and how the latest receipt pays for them, and says if the plan has changed since.
+On each **work item**, a panel shows the cost lines linked to it and how the latest receipt pays for them, and says if the plan has changed since. To open it, open the work item and click the **Apps** button (a small square icon with a plus, next to the **...** button under the title), then choose **FundRoute funding**. It does not show on its own.
 
 ## How it works
 
@@ -120,3 +120,7 @@ See [DEPLOY.md](DEPLOY.md). The short version: `forge register`, `forge deploy -
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md) for what FundRoute stores and where.

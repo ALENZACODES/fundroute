@@ -83,6 +83,6 @@ Install with the installation link on a Jira Cloud site and follow the judge ste
 3. Press **Load example**. It creates six work items labelled `fundroute-example` where the project allows labels (safe to delete afterwards) and a made up plan. The Result tab opens with the check already run.
 4. The **Result** tab shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00, and which rule change would close the gap.
 5. Under **What would close the gap**, press **Create follow-up work item** to turn a suggestion into a Jira work item.
-6. Edit any cost or funding pot and press **Check plan**. Save the plan and a receipt to see the comparison with the earlier receipt, and open a linked work item to see the **FundRoute funding** panel.
+6. Edit any cost or funding pot and press **Check plan**. Save the plan and a receipt to see the comparison with the earlier receipt, and open a linked work item, click the **Apps** button under the work item title (it may look like a square with a plus, next to **...**), and choose **FundRoute funding** to see the panel on the work item. Forge panels do not open by themselves in the new Jira work item view.
 
 You need to be a project administrator with permission to create work items, in a project whose create screen has no other required fields besides a summary (and, optionally, labels and due date). A new team-managed project is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.
