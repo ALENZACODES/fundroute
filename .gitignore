@@ -2,3 +2,6 @@ node_modules/
 .forge/
 *.log
 .env
+submission/INSTALL-LINK.txt
+submission/shots/
+submission/*.mp4
