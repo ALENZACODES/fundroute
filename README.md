@@ -12,7 +12,7 @@ Spotting this by hand means trying combinations of pots and costs until somethin
 
 ### Why not a spreadsheet or a budget app
 
-A spreadsheet shows that the totals balance. It does not tell you which costs are stuck, because that needs someone to try combinations of pots and rules. A budget tracker compares what was spent with one budget; FundRoute works earlier, before money is committed, across several pots that each have their own category and date rules, and it proves a shortfall instead of only reporting a total. I have not compared it with specific budget apps, so this is about the kind of tool, not any one product.
+A basic budget sheet can show balanced totals without checking whether every category and date rule can be met at the same time. FundRoute does that check inside Jira, explains a shortfall no allocation can avoid, and turns a proposed change into a follow-up work item. I have not compared it with specific grant management or budget products.
 
 Who it is for: a program coordinator or finance lead in a nonprofit or community group that already plans its work in Jira. It is not for teams that do not use Jira.
 
@@ -35,7 +35,7 @@ On a **project page** in Jira:
 - **Receipts:** saving a receipt records the exact inputs, the result, the date and who saved it. It does not keep work item titles. Later edits are compared with the latest receipt, change by change, with the effect on the amount covered.
 - **Load example:** creates six work items labelled `fundroute-example` in the project and a made up plan where the totals balance but CAD 1,500.00 cannot be covered. The keys of those work items are remembered, so loading it again reuses them even if Jira's search has not caught up. Loading it again when the project already has a plan asks for a second click first, because it replaces that plan (saved receipts are kept). If the project's create screen has no labels field, the work items are made without the label.
 
-On each **work item**, a panel shows the cost lines linked to it and how the latest receipt pays for them, and says if the plan has changed since. To open it, open the work item and click the **Apps** button (a small square icon with a plus, next to the **...** button under the title), then choose **FundRoute funding**. It does not show on its own.
+On each **work item**, a panel shows the cost lines linked to it and how the latest receipt pays for them, and says if the plan has changed since. To open it, open the work item and click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), then choose **FundRoute funding**. It does not show on its own.
 
 ## How it works
 
@@ -111,7 +111,7 @@ See [DEPLOY.md](DEPLOY.md). The short version: `forge register`, `forge deploy -
 ## Limits of this version
 
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
-- Nothing here has run on Forge or in a real Jira project yet. The Jira calls are tested against a fake Jira that follows the REST calls the app makes.
+- Version 2.0.0 was deployed to Forge development and production and installed on a developer Jira site on December 10, 2026. The project page, the Result tab and the FundRoute funding panel were checked there by hand. An install by a second account on another site has not been done yet. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.
 - The rules are what the user types in. FundRoute does not read funding agreements.
 - A receipt is a dated record of a calculation, not a commitment of money.

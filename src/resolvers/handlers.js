@@ -96,6 +96,9 @@ async function compute(jira, projectKey, plan, latest) {
   }
   const result = allocate(clean);
   const verification = verifyAllocation(clean, result);
+  if (!verification.ok) {
+    return { state: 'unverified', plan: clean, issues, verification, message: 'The separate checker did not agree with this allocation, so nothing can be saved or turned into a follow-up. Please report this with the plan.' };
+  }
   const fp = fingerprint(clean);
   const comparison = latest
     ? {
@@ -264,7 +267,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       const text = [
         ...out.result.groups.map((g) => g.sentence),
         `Suggested change: ${repair.sentence}`,
-        'Nothing changes in FundRoute until the funder agrees and the plan is edited.',
+        "FundRoute does not change the plan by itself. Get the funder's approval before the plan is edited.",
         `Made from the FundRoute saved check of ${friendlyDate(now().slice(0, 10))}.`,
       ].join(' ');
       const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]);

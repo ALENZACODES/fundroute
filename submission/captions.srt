@@ -18,7 +18,7 @@ Load example made 6 work items and this plan, labelled fundroute-example where t
 5
 00:00:55,000 --> 00:01:15,000
 Each line reruns the allocation with one rule relaxed.
-Nothing changes until the funder agrees.
+Suggestions never change the plan by themselves; get the funder's approval before editing a rule.
 
 6
 00:01:15,000 --> 00:01:35,000

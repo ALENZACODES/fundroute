@@ -204,7 +204,7 @@ test('a suggested change becomes a work item written by the server, once per sug
   assert.equal(item.summary, made.title);
   assert.match(item.text, /Hall rental need CAD 600.00|No funding pot is allowed to pay for Hall rental/);
   assert.match(item.text, /Suggested change: If Hall rental \(FR-1\) is moved to May 31, 2027/);
-  assert.match(item.text, /Nothing changes in FundRoute until the funder agrees/);
+  assert.match(item.text, /does not change the plan by itself/);
   assert.match(item.text, /Made from the FundRoute saved check of /);
   assert.doesNotMatch(item.text, /fingerprint/);
   const again = await h.createFollowUp({ context: ctx, payload: { plan: shortPlan(), repairKey: repair.key } });

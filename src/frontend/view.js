@@ -69,6 +69,7 @@ export function headline(out) {
   if (out.state === 'invalid') return { appearance: 'error', title: 'Some inputs need fixing', text: `${out.errors.length} ${out.errors.length === 1 ? 'field needs' : 'fields need'} attention before the plan can be checked.` };
   if (out.state === 'incomplete') return { appearance: 'error', title: 'Inputs are incomplete', text: 'Some linked work items cannot be read, so no allocation is shown. A missing cost could make a short plan look funded.' };
   if (out.state === 'empty') return { appearance: 'information', title: 'Nothing to check yet', text: out.message };
+  if (out.state === 'unverified') return { appearance: 'error', title: 'The checker did not agree', text: out.message };
   const r = out.result;
   if (r.status === 'funded') {
     return { appearance: 'success', title: 'Every cost can be paid within the funding rules', text: `${formatCents(r.allocatedCents)} allocated, ${formatCents(r.availableCents - r.allocatedCents)} left over.` };
