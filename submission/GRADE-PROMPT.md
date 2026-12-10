@@ -23,10 +23,10 @@ You are a strict judge for Atlassian Codegeist 2026 on Devpost. Grade the FundRo
 
 ## Current status (fill in before each round)
 
-- Forge deploy and install: DONE on Dec 10, 2026. App version 2.0.0 deployed to development and production and installed in Jira on johnkhan-dev.atlassian.net (both show Up-to-date). Tried by hand in Jira: the project page and Result tab passed. The work item panel was not found on first look because Forge panels only appear after clicking Apps (see README).
+- Forge deploy and install: DONE on Dec 10, 2026. Deployed to Forge production and installed in Jira on johnkhan-dev.atlassian.net; the development install was removed so only one copy shows. The round 1 fixes are deployed to production. Tried by hand in Jira: the project page and Result tab passed. The FundRoute funding panel also works when opened from the work item's app actions button.
 - Installation link: CREATED (Distribution set to Sharing on Dec 10, 2026). Still to do: second account install test.
 - Second account install test: NOT DONE YET.
-- Video: script below; NOT RECORDED YET.
+- Video: a first cut is recorded from the production app; not yet on YouTube.
 - Repository: https://github.com/ALENZACODES/fundroute
 - Tests: 94 tests, 94 pass (node --test). Offline Forge lint: no issues. Offline UI Kit and backend bundles: ok.
 
@@ -37,6 +37,7 @@ You are a strict judge for Atlassian Codegeist 2026 on Devpost. Grade the FundRo
 3. The exact fixes that would raise the score, ranked by points gained per hour, each with the criterion it helps and the expected gain. Name the file and the sentence or code to change.
 4. Any claim in the text, script or README that the material does not back up.
 5. Anything likely to break on a real Forge deploy.
+
 
 
 ## submission/DEVPOST.md
@@ -65,7 +66,7 @@ On a project page you enter up to 20 cost lines (each linked to a work item, wit
 
 - **A proof, not just a number.** Each shortfall comes with one sentence you can check: "Program coordinator wages, Cooking instructor fees, Hall rental and Flyers and outreach need CAD 19,500.00, but the only pots allowed to pay for them (Example city grant and Example foundation grant) hold CAD 18,000.00 in total, so CAD 1,500.00 cannot be covered."
 - **Why a pot with money left cannot help.** For the same example, the equipment fund still has CAD 1,500.00 but may only pay for equipment and supplies.
-- **What would close the gap.** The allocation is rerun with one rule relaxed at a time, for pots that still have money left and costs they cannot pay, and the best five are shown with the exact extra amount each would cover. Nothing changes until the funder agrees.
+- **What would close the gap.** The allocation is rerun with one rule relaxed at a time, for pots that still have money left and costs they cannot pay, and the best five are shown with the exact extra amount each would cover. Suggestions never change the plan by themselves; get the funder's approval before editing a rule.
 - **A due date already in Jira.** Where a work item's due date differs from the planned date on the cost line, **Use due date** copies it in and reruns the check. The planned date is never filled in on its own. In the example, the hall rental work item is due June 15, 2027 and the cost is planned for May 31, 2027.
 - **From answer to Jira work.** A button beside each suggestion creates a work item such as "Ask Example equipment fund to also pay for Contractors costs (covers CAD 1,500.00)". Its description holds the proof sentence and the suggested change, and the page links to it.
 - **Receipts.** Saving a receipt records the exact inputs, the result, the date and who saved it. Later edits are compared with the latest receipt, change by change, with the effect on the amount covered.
@@ -126,7 +127,7 @@ Install with the installation link on a Jira Cloud site and follow the judge ste
 3. Press **Load example**. It creates six work items labelled `fundroute-example` where the project allows labels (safe to delete afterwards) and a made up plan. The Result tab opens with the check already run.
 4. The **Result** tab shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00, and which rule change would close the gap.
 5. Under **What would close the gap**, press **Create follow-up work item** to turn a suggestion into a Jira work item.
-6. Edit any cost or funding pot and press **Check plan**. Save the plan and a receipt to see the comparison with the earlier receipt, and open a linked work item, click the **Apps** button under the work item title (it may look like a square with a plus, next to **...**), and choose **FundRoute funding** to see the panel on the work item. Forge panels do not open by themselves in the new Jira work item view.
+6. Edit any cost or funding pot and press **Check plan**. Save the plan and a receipt to see the comparison with the earlier receipt, and open a linked work item, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see the panel on the work item. Forge panels do not open by themselves in the new Jira work item view.
 
 You need to be a project administrator with permission to create work items, in a project whose create screen has no other required fields besides a summary (and, optionally, labels and due date). A new team-managed project is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.
 
@@ -152,7 +153,7 @@ Before recording:
 | 2 | 0:10 to 0:30 | FundRoute open as a tab in a Jira project, already on Result after Load example. Hold the headline, then the "Why CAD 1,500.00 cannot be covered" box | Here the costs and the funding both come to twenty seven thousand five hundred dollars. The totals balance, yet fifteen hundred dollars still cannot be paid. FundRoute says which costs are stuck, which pots may pay for them, and why the money falls short. | The totals balance. CAD 1,500.00 still cannot be covered. |
 | 3 | 0:30 to 0:45 | Costs tab, then Funding pots, one 15 second pass | Each cost line is tied to a Jira work item, with a category, a date and an amount. Each pot says how much is left, what it may pay for, and between which dates. | Here is why: CAD 27,500 of costs and of funding, each pot limited to certain costs and dates. |
 | 4 | 0:45 to 0:55 | The work item list, filtered by `fundroute-example` if the project accepted the label | Load example made six work items in this project, so every cost points at real Jira work. | Load example made 6 work items and this plan, labelled fundroute-example where the project allows labels. |
-| 5 | 0:55 to 1:15 | "What would close the gap" list | Next, FundRoute reruns the allocation with one rule relaxed at a time and lists the changes that would close the gap, with the exact amount each one covers. Nothing changes until the funder agrees. | Each line reruns the allocation with one rule relaxed. Nothing changes until the funder agrees. |
+| 5 | 0:55 to 1:15 | "What would close the gap" list | Next, FundRoute reruns the allocation with one rule relaxed at a time and lists the changes that would close the gap, with the exact amount each one covers. Suggestions never change the plan by themselves; get the funder's approval before editing a rule. | Each line reruns the allocation with one rule relaxed. Suggestions never change the plan by themselves; get the funder's approval before editing a rule. |
 | 6 | 1:15 to 1:35 | Press Create follow-up work item on the first line. Open the new work item from the link | One click turns a suggestion into a Jira work item. Its description holds the reason and the change to ask for, so whoever talks to the funder has it in writing. | The fix becomes a Jira work item for whoever talks to the funder. |
 | 7 | 1:35 to 1:50 | Allocation table. Click one work item link | The allocation shows every cent, cost by cost, with a link to each work item and its current status. | Every cent, cost by cost, linked to its work item and status. |
 | 8 | 1:50 to 2:05 | Pick "Cooking instructor fees" in the "Why can or cannot a pot pay for this cost?" box | For any cost you can ask which pots are allowed to pay for it, and get the reason for each one that is not. | For any cost: which pots can pay, and why not. |
@@ -160,7 +161,7 @@ Before recording:
 | 10 | 2:20 to 2:30 | Discard the due date change (Discard changes, then Check plan). The checks list | A separate checker rereads every rule and adds up the cents on its own. All six checks pass. | Allocation follows every rule (6 of 6 checks passed). |
 | 11 | 2:30 to 2:40 | Save receipt, then the Receipts tab | Save a receipt to record the inputs, the result, who saved it and when. | A receipt records the inputs, the result, who saved it and when. |
 | 12 | 2:40 to 3:00 | On Funding pots, add Contractors to the equipment fund, Check plan, open the comparison | Say the funder agrees to let the equipment fund pay for contractors. Check again, and the plan is fully funded. The comparison shows fifteen hundred dollars more covered than the last receipt. | The funder agrees. Fully funded, CAD 1,500 more than the last receipt. |
-| 13 | 3:00 to 3:13 | Save plan, Save receipt, open a work item, click Apps (under the work item title), then FundRoute funding, so the panel appears | On each work item, a panel shows how it is paid and whether the plan has changed since the last receipt. | On each work item: how it is paid, and whether the plan has changed since. |
+| 13 | 3:00 to 3:13 | Save plan, Save receipt, open a work item, click the app actions button (four squares, right of the work item title), then FundRoute funding, so the panel appears | On each work item, a panel shows how it is paid and whether the plan has changed since the last receipt. | On each work item: how it is paid, and whether the plan has changed since. |
 | 14 | 3:13 to 3:27 | Type FR-999 into a cost line, Check plan | If a cost points at a work item that does not exist, the check stops instead of quietly leaving the cost out. | A missing work item stops the result instead of quietly hiding a cost. |
 | 15 | 3:27 to 3:40 | End card | FundRoute is for program and finance leads who plan their work in Jira. The install link is in the description. | For program and finance leads who plan in Jira. Limits: CAD, 20 costs, 5 pots, rules typed in by you. Install link in the description. |
 
@@ -194,7 +195,7 @@ Load example made 6 work items and this plan, labelled fundroute-example where t
 5
 00:00:55,000 --> 00:01:15,000
 Each line reruns the allocation with one rule relaxed.
-Nothing changes until the funder agrees.
+Suggestions never change the plan by themselves; get the funder's approval before editing a rule.
 
 6
 00:01:15,000 --> 00:01:35,000
@@ -255,7 +256,7 @@ Spotting this by hand means trying combinations of pots and costs until somethin
 
 ### Why not a spreadsheet or a budget app
 
-A spreadsheet shows that the totals balance. It does not tell you which costs are stuck, because that needs someone to try combinations of pots and rules. A budget tracker compares what was spent with one budget; FundRoute works earlier, before money is committed, across several pots that each have their own category and date rules, and it proves a shortfall instead of only reporting a total. I have not compared it with specific budget apps, so this is about the kind of tool, not any one product.
+A basic budget sheet can show balanced totals without checking whether every category and date rule can be met at the same time. FundRoute does that check inside Jira, explains a shortfall no allocation can avoid, and turns a proposed change into a follow-up work item. I have not compared it with specific grant management or budget products.
 
 Who it is for: a program coordinator or finance lead in a nonprofit or community group that already plans its work in Jira. It is not for teams that do not use Jira.
 
@@ -278,7 +279,7 @@ On a **project page** in Jira:
 - **Receipts:** saving a receipt records the exact inputs, the result, the date and who saved it. It does not keep work item titles. Later edits are compared with the latest receipt, change by change, with the effect on the amount covered.
 - **Load example:** creates six work items labelled `fundroute-example` in the project and a made up plan where the totals balance but CAD 1,500.00 cannot be covered. The keys of those work items are remembered, so loading it again reuses them even if Jira's search has not caught up. Loading it again when the project already has a plan asks for a second click first, because it replaces that plan (saved receipts are kept). If the project's create screen has no labels field, the work items are made without the label.
 
-On each **work item**, a panel shows the cost lines linked to it and how the latest receipt pays for them, and says if the plan has changed since. To open it, open the work item and click the **Apps** button (a small square icon with a plus, next to the **...** button under the title), then choose **FundRoute funding**. It does not show on its own.
+On each **work item**, a panel shows the cost lines linked to it and how the latest receipt pays for them, and says if the plan has changed since. To open it, open the work item and click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), then choose **FundRoute funding**. It does not show on its own.
 
 ## How it works
 
@@ -354,7 +355,7 @@ See [DEPLOY.md](DEPLOY.md). The short version: `forge register`, `forge deploy -
 ## Limits of this version
 
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
-- Nothing here has run on Forge or in a real Jira project yet. The Jira calls are tested against a fake Jira that follows the REST calls the app makes.
+- Version 2.0.0 was deployed to Forge development and production and installed on a developer Jira site on December 10, 2026. The project page, the Result tab and the FundRoute funding panel were checked there by hand. An install by a second account on another site has not been done yet. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.
 - The rules are what the user types in. FundRoute does not read funding agreements.
 - A receipt is a dated record of a calculation, not a commitment of money.
@@ -441,7 +442,7 @@ Accept the scopes when asked: `storage:app`, `read:jira-work`, `write:jira-work`
 2. Open the project. FundRoute should appear as a tab in the project's navigation, titled **FundRoute (development)**. It may sit under **More**. Note where it lands and update the judge steps below to match.
 3. As a project administrator, press **Load example**. Six work items labelled `fundroute-example` are created (the label is dropped if the project will not accept it) and the Result tab shows CAD 1,500.00 that cannot be covered. The hall rental work item is given a due date of June 15, 2027, which differs from its planned date of May 31, 2027; **Use due date** on that note should copy June 15 into the planned date and rerun the check. Close and reopen the page: it should open on the Result tab with the check already run, and any follow-up already created should still show its link. Press **Reload example** once: it should ask first and keep your plan until you press **Replace my plan with the example**.
 4. On **Funding pots**, add **Contractors** to "Example equipment fund", press **Check plan**: every cost is now covered. Press **Save plan**, then **Save receipt**.
-5. Open one of the example work items, click the **Apps** button in the row under the work item title (a small square with a plus, beside **...**), and choose **FundRoute funding**. The panel does not show until then; this is how Forge work item panels work in the new Jira view.
+5. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding**. The panel does not show until then; this is how Forge work item panels work in the new Jira view.
 6. Under **What would close the gap**, press **Create follow-up work item** on the first line. A work item titled "Ask Example equipment fund to also pay for Contractors costs (covers CAD 1,500.00)" should be created and its key shown as a link. Press it again after reloading: it should say the follow-up already exists.
 7. Try a cost line linked to a key that does not exist, for example `FR-999`, and press **Check plan**: the result says the inputs are incomplete and shows no allocation.
 
@@ -486,7 +487,7 @@ Use the same steps as the "Instructions for judges" section in `submission/DEVPO
 2. Open a Jira project where you are a project administrator, then open **FundRoute** in the project's navigation. It may be under **More**.
 3. Press **Load example**. It creates six work items, labelled `fundroute-example` where the project allows labels (safe to delete afterwards), and a made up plan. The Result tab opens with the check already run.
 4. The **Result** tab shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00, and which rule change would close the gap.
-5. Edit any cost or funding pot and press **Check plan**. Save the plan and a receipt to see the comparison with the earlier receipt, and open a linked work item, click the **Apps** button under the work item title, and choose **FundRoute funding** to see the panel.
+5. Edit any cost or funding pot and press **Check plan**. Save the plan and a receipt to see the comparison with the earlier receipt, and open a linked work item, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see the panel.
 
 You need to be a project administrator with permission to create work items, in a project whose create screen has no other required fields besides a summary (and, optionally, labels and due date). A new team managed project is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.
 
@@ -545,7 +546,7 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/240f902b-f7ac-4915-932b-784865367129
 ```
 
 ## src/resolvers/jira.js
@@ -765,6 +766,9 @@ async function compute(jira, projectKey, plan, latest) {
   }
   const result = allocate(clean);
   const verification = verifyAllocation(clean, result);
+  if (!verification.ok) {
+    return { state: 'unverified', plan: clean, issues, verification, message: 'The separate checker did not agree with this allocation, so nothing can be saved or turned into a follow-up. Please report this with the plan.' };
+  }
   const fp = fingerprint(clean);
   const comparison = latest
     ? {
@@ -933,7 +937,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       const text = [
         ...out.result.groups.map((g) => g.sentence),
         `Suggested change: ${repair.sentence}`,
-        'Nothing changes in FundRoute until the funder agrees and the plan is edited.',
+        "FundRoute does not change the plan by itself. Get the funder's approval before the plan is edited.",
         `Made from the FundRoute saved check of ${friendlyDate(now().slice(0, 10))}.`,
       ].join(' ');
       const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]);
