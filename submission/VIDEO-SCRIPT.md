@@ -1,4 +1,4 @@
-# Demo video: about 3 minutes 40 seconds, with voiceover and captions
+# Demo video: 2 minutes 36 seconds, recorded from the production app, with voiceover and captions
 
 Codegeist rules: under five minutes (judges need not watch past five), must show the app working on Jira, uploaded to YouTube as **public**, link pasted into Devpost, and no third party music or copyrighted material. This script runs about 3:40, which leaves room for a slow take.
 
@@ -10,7 +10,11 @@ Before recording:
 - A clean Jira project on the free Jira Cloud developer site, with FundRoute installed from the installation link, signed in as a project administrator.
 - Load the example once on a spare project first so you know the Result headline and the hall rental due date note. For the take, use a fresh project with no saved plan, and press Load example just before shot 2 (or show it in a one second cut) so shot 2 opens already on Result.
 
-## Shot list
+## Final recording
+
+The recorded video runs 2:36 and follows the plan below, with these differences: it skips the work item list filter (shot 4), the "why can or cannot a pot pay" box (shot 8), the funded comparison after adding Contractors (shot 12) and the missing work item guard (shot 14), and it opens the work item panel through the app actions button. Start times in the recording: title 0:00, result 0:10, inputs 0:25, what would close the gap 0:36, follow-up 0:49, allocation 0:59, use due date 1:07, checks 1:27, receipt 2:02, work item panel 2:09, end card 2:27. `captions.srt` matches the recording.
+
+## Shot list (the plan)
 
 | # | Time | On screen | Voiceover | Caption |
 |---|---|---|---|---|

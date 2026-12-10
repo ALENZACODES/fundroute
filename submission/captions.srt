@@ -1,63 +1,67 @@
 1
-00:00:00,000 --> 00:00:10,000
-FundRoute: a Jira app for programs paid from several restricted grants.
-All names and amounts are made up.
+00:00:00,100 --> 00:00:04,865
+FundRoute: a Jira app for programs paid from several restricted
 
 2
-00:00:10,000 --> 00:00:30,000
-The totals balance. CAD 1,500.00 still cannot be covered.
+00:00:04,865 --> 00:00:05,395
+grants.
 
 3
-00:00:30,000 --> 00:00:45,000
-Here is why: CAD 27,500 of costs and of funding, each pot limited to certain costs and dates.
+00:00:05,395 --> 00:00:07,966
+All names and amounts are made up.
 
 4
-00:00:45,000 --> 00:00:55,000
-Load example made 6 work items and this plan, labelled fundroute-example where the project allows labels.
+00:00:09,968 --> 00:00:14,388
+The totals balance.
 
 5
-00:00:55,000 --> 00:01:15,000
-Each line reruns the allocation with one rule relaxed.
-Suggestions never change the plan by themselves; get the funder's approval before editing a rule.
+00:00:14,388 --> 00:00:22,995
+CAD 1,500.00 still cannot be covered.
 
 6
-00:01:15,000 --> 00:01:35,000
-The proposed funding change becomes a Jira follow-up work item.
+00:00:24,996 --> 00:00:34,406
+Each pot is limited to certain costs and dates.
 
 7
-00:01:35,000 --> 00:01:50,000
-Every cent, cost by cost, linked to its work item and status.
+00:00:36,407 --> 00:00:42,313
+Each line reruns the allocation with one rule relaxed.
 
 8
-00:01:50,000 --> 00:02:05,000
-For any cost: which pots can pay, and why not.
+00:00:42,313 --> 00:00:46,688
+Nothing changes until the funder agrees.
 
 9
-00:02:05,000 --> 00:02:20,000
-A due date already in Jira can be used as the planned date, on purpose.
+00:00:48,693 --> 00:00:57,569
+The fix becomes a Jira work item for whoever talks to the funder.
 
 10
-00:02:20,000 --> 00:02:30,000
-All 6 implemented checks pass for this result.
+00:00:59,572 --> 00:01:05,249
+Every cent, cost by cost, linked to its work item and status.
 
 11
-00:02:30,000 --> 00:02:40,000
-A receipt records the inputs, the result, who saved it and when.
+00:01:07,253 --> 00:01:14,569
+A due date already in Jira can be used as the planned date, on
 
 12
-00:02:40,000 --> 00:03:00,000
-The funder agrees. Fully funded, CAD 1,500 more than the last receipt.
+00:01:14,569 --> 00:01:15,514
+purpose.
 
 13
-00:03:00,000 --> 00:03:13,000
-On each work item: how it is paid, and whether the plan has changed since.
+00:01:27,613 --> 00:01:33,169
+Allocation follows every rule (6 of 6 checks passed).
 
 14
-00:03:13,000 --> 00:03:27,000
-A missing work item stops the result instead of quietly hiding a cost.
+00:02:02,534 --> 00:02:06,284
+A receipt records the inputs, the result, who saved it and when.
 
 15
-00:03:27,000 --> 00:03:40,000
+00:02:09,286 --> 00:02:18,754
+On each work item: app actions, then FundRoute funding.
+
+16
+00:02:27,173 --> 00:02:30,117
 For program and finance leads who plan in Jira.
+
+17
+00:02:30,117 --> 00:02:33,437
 Limits: CAD, 20 costs, 5 pots, rules typed in by you.
-Install link in the description.

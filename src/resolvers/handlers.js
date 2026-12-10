@@ -268,7 +268,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         ...out.result.groups.map((g) => g.sentence),
         `Suggested change: ${repair.sentence}`,
         "FundRoute does not change the plan by itself. Get the funder's approval before the plan is edited.",
-        `Made from the FundRoute saved check of ${friendlyDate(now().slice(0, 10))}.`,
+        `Made from a FundRoute check run on ${friendlyDate(now().slice(0, 10))}.`,
       ].join(' ');
       const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]);
       if (created.error) throw created.error;
