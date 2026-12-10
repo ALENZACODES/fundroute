@@ -23,8 +23,8 @@ You are a strict judge for Atlassian Codegeist 2026 on Devpost. Grade the FundRo
 
 ## Current status (fill in before each round)
 
-- Forge deploy and install on johnkhan-dev.atlassian.net: NOT DONE YET (waiting on an Atlassian API token).
-- Installation link: NOT CREATED YET.
+- Forge deploy and install: DONE on Dec 10, 2026. App version 2.0.0 deployed to development and production and installed in Jira on johnkhan-dev.atlassian.net (both show Up-to-date). Not yet tried by hand in the Jira UI.
+- Installation link: NOT CREATED YET (Distribution > Sharing in the developer console is still to do).
 - Second account install test: NOT DONE YET.
 - Video: script below; NOT RECORDED YET.
 - Repository: https://github.com/ALENZACODES/fundroute

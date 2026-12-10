@@ -37,7 +37,7 @@ read -s FORGE_API_TOKEN && export FORGE_API_TOKEN FORGE_EMAIL=you@example.com
 FORGE_SITE=<your-site>.atlassian.net scripts/forge-deploy.sh
 ```
 
-Sharing and the installation link (step 6, developer console) still need a browser.
+Sharing and the installation link (step 6, developer console) still need a browser. On a first register, the CLI asks you to name a Developer Space; it only asks when it detects a real terminal, so run `forge register fundroute --accept-terms` by hand once if the script reports a missing Developer Space.
 
 ## 3. Register the app
 
