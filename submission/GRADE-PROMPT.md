@@ -42,6 +42,7 @@ You are a strict judge for Atlassian Codegeist 2026 on Devpost. Grade the FundRo
 
 
 
+
 ## submission/DEVPOST.md
 
 # Devpost text: FundRoute
@@ -56,7 +57,7 @@ Do not paste this text until the app has been deployed and the "Things to check 
 
 ## Inspiration
 
-A community program often runs on several pots of money at once: a city grant, an equipment fund, a foundation grant. Each pot comes with rules. One pays only for staff and supplies, another only for equipment, a third ends on May 31. The budget sheet can show CAD 27,500 of costs and CAD 27,500 of funding and look fine, while the money that is left is the wrong kind of money for the costs that are left. Finding that out by hand means trying combinations of pots and costs until something fits, and a first come, first served approach can miss an allocation that does exist.
+A community program often runs on several pots of money at once: a city grant, an equipment fund, a foundation grant. Each pot comes with rules. One pays only for staff and supplies, another only for equipment, a third ends on May 31. The budget sheet can show CAD 27,500 of costs and CAD 27,500 of funding and look fine, while the money that is left is the wrong kind of money for the costs that are left. Found late, that can mean a cost paid from money that was not allowed to cover it, or restricted money left unspent when a grant closes. Finding that out by hand means trying combinations of pots and costs until something fits, and a first come, first served approach can miss an allocation that does exist.
 
 The work itself is already planned in Jira. FundRoute answers the funding question inside the project where the work lives.
 
@@ -90,7 +91,7 @@ Everything in the example is made up and labelled as such: Load example creates 
 - **Not hiding a missing cost.** Dropping an unreadable work item would make the plan look better than it is, so the check stops and says why.
 - **Jira search can lag behind a create.** The example would have been duplicated on a quick second load, so the app remembers the keys of the work items it made and reuses them.
 - **Keeping storage safe.** Ten receipts in one stored value could outgrow the size limit of a single value, so each receipt is its own value. Receipts keep no work item titles.
-- **Testing without a Jira site.** Until the app is installed, the Jira calls are tested against a fake Jira that follows the REST calls the app makes, and the pages are rendered against stand ins. The README and `DEPLOY.md` say plainly what that does and does not prove.
+- **Testing without a Jira site.** Before the first install, the Jira calls were tested against a fake Jira and the pages against stand ins. On December 10, 2026 the app was deployed to Forge production and run by hand on a Jira Cloud site; the README lists what was checked there.
 
 ## Accomplishments that we're proud of
 
@@ -125,12 +126,13 @@ Install with the installation link on a Jira Cloud site and follow the judge ste
 ### Instructions for judges
 
 1. Open the installation link, choose your site, and install on **Jira**. Approve the requested access.
-2. Open any Jira project where you are a project administrator, then open **FundRoute** in the project's navigation. It may be under **More**.
+2. Create a new team-managed project where you are the administrator (a project with extra required fields will refuse the example), then open **FundRoute** in the project's navigation. It may be under **More**.
 3. Press **Load example**. It creates six work items, labelled `fundroute-example` where the project allows labels (safe to delete afterwards), and a made up plan. The Result tab opens with the check already run and shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00.
 4. While the shortfall is still showing, press **Save receipt**. This is the baseline for the comparison later.
 5. Under **What would close the gap**, press **Create follow-up work item** on the first line, then open the new work item from the link. Return to FundRoute.
 6. On **Funding pots**, add **Contractors** to Example equipment fund and press **Check plan**. The plan is now fully funded, and the comparison shows CAD 1,500.00 more covered than the baseline receipt. Press **Save plan**, then **Save receipt**.
 7. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see how that work item is paid. Forge panels do not open by themselves in the new Jira work item view.
+8. Optional, two minutes: add two work items and two costs (Staff CAD 100, Equipment CAD 100) and two pots of CAD 100 (one Staff only, one Staff and Equipment). Check plan covers CAD 200. Remove Equipment from the second pot: the totals still balance and CAD 100 cannot be covered.
 
 You need these permissions in the project: browse, create work items, edit work items (to save a receipt) and project administration (to load the example), Use a project whose ordinary work item type accepts Summary and Description on its create screen and has no other required fields. Labels and Due date are optional: FundRoute retries without them if Jira rejects those fields. A new team-managed project where you are the administrator is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.
 
@@ -398,7 +400,7 @@ npm test
 npm run demo
 ```
 
-The repository is private for now, so the clone line works once it is made public. You should see `tests 94` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
+You should see `tests 94` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
 
 ```
 == Made up example, as loaded
@@ -432,7 +434,7 @@ See [DEPLOY.md](DEPLOY.md). The short version: `forge register`, `forge deploy -
 ## Limits of this version
 
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
-- Version 2.0.0 was deployed to Forge development and production and installed on a developer Jira site on December 10, 2026. The project page, the Result tab and the FundRoute funding panel were checked there by hand. An install by a second account on another site has not been done yet. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
+- The app was deployed to Forge production and installed on a developer Jira site on December 10, 2026. Checked there by hand: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. Not yet done: an install by a second account on another site, and the contractor comparison after the funder agrees on a second site. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.
 - The rules are what the user types in. FundRoute does not read funding agreements.
 - A receipt is a dated record of a calculation, not a commitment of money.
@@ -535,7 +537,7 @@ While developing, `forge tunnel` runs the backend from this machine and shows it
 
 ## Things to check on the first real deploy
 
-Status on December 10, 2026: the app is deployed and installed on one developer Jira site, and the project page, the Result tab, the Load example button and the FundRoute funding panel were checked there by hand. Items 3 and 4 below (other project types, issue level security), a second-account install, and the follow-up and receipt flows on a second site are not yet checked. The automated tests use stand ins and a fake Jira, so treat everything not listed as checked as unverified. Fix what differs and note it in the submission.
+Status on December 10, 2026: the app is deployed to production and installed on one developer Jira site. Checked there by hand: the project page, Load example, the Result tab, the gap list, a follow-up work item, the allocation, Use due date, the checks, saving a receipt and the FundRoute funding panel. Not yet checked: items 3 and 4 below (other project types, issue level security), and an install by a second account. The automated tests use stand ins and a fake Jira. Fix what differs and note it in the submission.
 
 1. **Where the page appears.** Tab or under **More**, and what the site calls projects and work items (some Marketplace listings say "Spaces" and "Work items"). Match the wording in the page if needed.
 2. **UI Kit behaviour.** The installed type definitions list every prop the pages pass, and `Tabs` is controlled through `selected` and `onChange`. What is not known is how it renders: check that Check plan jumps to the Result tab, that each label focuses its field, that `Box` with both a background colour and `xcss` looks right, that element cells in the tables render, and that the six fields in a cost row do not look cramped on a narrow screen.
