@@ -1,6 +1,6 @@
 # Devpost text: FundRoute
 
-Fields for John to fill in himself before submitting (not drafted here): the installation link from the Forge "Start sharing your app" step, the public repository link, the YouTube video link (public), the tools disclosure field, the team member entry, and the category choice (Apps for Business Teams).
+Required on the Codegeist 2026 form (deadline December 22, 2026, 12:00 PM Pacific, which is 3:00 PM in Toronto): a public YouTube video under five minutes, the installation link from the Forge "Start sharing your app" step, setup instructions for judges, a text description of features, how the project meets the technology requirement, and the category and any bonus prizes. Fill in by hand before submitting: the installation link, the public repository link (https://github.com/ALENZACODES/fundroute), the YouTube link, any tools disclosure field, the team member entry, and the category: **Apps for Business Teams** (finance is named in that category). No bonus prize applies: the app has no Rovo, MCP or Teamwork Graph module and is not on the Marketplace.
 
 Do not paste this text until the app has been deployed and the "Things to check on the first real deploy" list in `DEPLOY.md` has been worked through. Two sentences below say what happens on a Jira site; read them again after the first real run and change anything that differs.
 
@@ -36,7 +36,7 @@ Everything in the example is made up and labelled as such: Load example creates 
 - **The engine.** A minimum cost maximum flow on a network of pots and costs, in integer cents, so the result is exact and is the largest amount any allocation could cover. Two tie break rules keep it predictable: the pot that closes first pays first, and when money is short the costs planned later are left uncovered first. When there is a shortfall, the groups of costs and pots still blocked after the flow give the proof: each group's need is more than everything its allowed pots hold, and the group gaps add up to the whole shortfall.
 - **Forge.** Modules: `jira:projectPage` and `jira:issuePanel` (both UI Kit), and one resolver function. Storage: Forge key value storage, one plan per project and up to 10 receipts, each receipt as its own value. Jira calls are made as the signed in user (`asUser`): permissions, reading each linked work item, creating the example work items and creating a follow-up. Scopes: `storage:app`, `read:jira-work`, `write:jira-work`. No egress, no licensing, no calls outside Jira.
 - **Connected context.** Costs are tied to real work items. A cost linked to a work item that is missing, in another project or not visible to the person stops the result with "inputs are incomplete" instead of leaving a cost out and making a short plan look funded. Statuses and links come from Jira. The project always comes from the Forge context on the server, never from the page.
-- **Checked from two sides.** 85 automated tests, including 400 random small plans compared with a brute force answer worked out a different way (Hall's condition over every subset of costs), a checker that catches tampered results, handler tests against a fake Jira, and the page code of both UI Kit pages rendered against stand ins for the Forge libraries. The Forge CLI's own linter and bundlers pass.
+- **Checked from two sides.** 94 automated tests, including 400 random small plans compared with a brute force answer worked out a different way (Hall's condition over every subset of costs), a checker that catches tampered results, handler tests against a fake Jira, and the page code of both UI Kit pages rendered against stand ins for the Forge libraries. The Forge CLI's own linter and bundlers pass.
 
 ## Challenges we ran into
 
@@ -61,9 +61,12 @@ Everything in the example is made up and labelled as such: Load example creates 
 ## What's next
 
 - Let a project define its own cost categories, instead of the ten fixed ones in this version.
-- More cost categories and categories defined per project.
 - Matching requirements and cash flow timing, which the version here does not model.
 - Talk to program coordinators and finance leads who plan in Jira and change what does not fit how they work.
+
+## How it meets the technology requirement
+
+FundRoute is a Forge app (`manifest.yml` in the repository) built during the submission period. It uses two Forge modules on Jira, `jira:projectPage` and `jira:issuePanel`, both in UI Kit, with one resolver function. It reads and writes Jira through the Jira Cloud REST API as the signed in user: it checks permissions, reads each linked work item's status and due date, and creates the example work items and the follow-up work items. Plans and receipts live in Forge key value storage. It runs entirely on Forge, with no outside servers and no paid services.
 
 ## Built with
 

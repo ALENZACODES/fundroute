@@ -28,6 +28,17 @@ forge login
 
 On a machine where the CLI cannot save credentials, set `FORGE_EMAIL` and `FORGE_API_TOKEN` in the environment instead, entering the token with `read -s` so it is not echoed.
 
+## Shortcut: one script
+
+Once a scoped API token exists, `scripts/forge-deploy.sh` runs steps 3, 4 and the first half of 6 without prompts. It reads `FORGE_EMAIL` and `FORGE_API_TOKEN` from the environment, or from a `KEY=value` file passed as its first argument, and never prints the token. `FORGE_SITE` picks the site and `FORGE_DEV_SPACE_ID` the Developer Space if the CLI asks for one.
+
+```bash
+read -s FORGE_API_TOKEN && export FORGE_API_TOKEN FORGE_EMAIL=you@example.com
+FORGE_SITE=<your-site>.atlassian.net scripts/forge-deploy.sh
+```
+
+Sharing and the installation link (step 6, developer console) still need a browser.
+
 ## 3. Register the app
 
 `manifest.yml` ships with a placeholder app id (`ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000`). Registering creates the app in your developer console and should write the real id into `manifest.yml` (check with `git diff`).
@@ -97,13 +108,15 @@ Open the installation link signed in as an administrator of a site where you are
 
 ## Instructions for judges
 
+Use the same steps as the "Instructions for judges" section in `submission/DEVPOST.md`. In short:
+
 1. Open the installation link, choose your site, and install on **Jira**. Approve the requested access.
-2. Open any Jira project where you are a project administrator, then open **FundRoute** in the project's navigation.
-3. Press **Load example**. It creates six work items labelled `fundroute-example` (safe to delete afterwards) and a made up plan.
-4. The **Result** tab shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00, and what rule change would close the gap.
+2. Open a Jira project where you are a project administrator, then open **FundRoute** in the project's navigation. It may be under **More**.
+3. Press **Load example**. It creates six work items, labelled `fundroute-example` where the project allows labels (safe to delete afterwards), and a made up plan. The Result tab opens with the check already run.
+4. The **Result** tab shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00, and which rule change would close the gap.
 5. Edit any cost or funding pot and press **Check plan**. Save the plan and a receipt to see the comparison with the earlier receipt, and open a linked work item to see the **FundRoute funding** panel.
 
-No other configuration is needed. The app has no settings page and connects to nothing outside Jira.
+You need to be a project administrator with permission to create work items, in a project whose create screen has no other required fields besides a summary (and, optionally, labels and due date). A new team managed project is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.
 
 ## Keep it running through judging
 

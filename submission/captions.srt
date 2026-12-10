@@ -1,0 +1,63 @@
+1
+00:00:00,000 --> 00:00:10,000
+FundRoute: a Jira app for programs paid from several restricted grants.
+All names and amounts are made up.
+
+2
+00:00:10,000 --> 00:00:30,000
+The totals balance. CAD 1,500.00 still cannot be covered.
+
+3
+00:00:30,000 --> 00:00:45,000
+Here is why: CAD 27,500 of costs and of funding, each pot limited to certain costs and dates.
+
+4
+00:00:45,000 --> 00:00:55,000
+Load example made 6 work items and this plan, labelled fundroute-example where the project allows labels.
+
+5
+00:00:55,000 --> 00:01:15,000
+Each line reruns the allocation with one rule relaxed.
+Nothing changes until the funder agrees.
+
+6
+00:01:15,000 --> 00:01:35,000
+The fix becomes a Jira work item for whoever talks to the funder.
+
+7
+00:01:35,000 --> 00:01:50,000
+Every cent, cost by cost, linked to its work item and status.
+
+8
+00:01:50,000 --> 00:02:05,000
+For any cost: which pots can pay, and why not.
+
+9
+00:02:05,000 --> 00:02:20,000
+A due date already in Jira can be used as the planned date, on purpose.
+
+10
+00:02:20,000 --> 00:02:30,000
+Allocation follows every rule (6 of 6 checks passed).
+
+11
+00:02:30,000 --> 00:02:40,000
+A receipt records the inputs, the result, who saved it and when.
+
+12
+00:02:40,000 --> 00:03:00,000
+The funder agrees. Fully funded, CAD 1,500 more than the last receipt.
+
+13
+00:03:00,000 --> 00:03:13,000
+On each work item: how it is paid, and whether the plan has changed since.
+
+14
+00:03:13,000 --> 00:03:27,000
+A missing work item stops the result instead of quietly hiding a cost.
+
+15
+00:03:27,000 --> 00:03:40,000
+For program and finance leads who plan in Jira.
+Limits: CAD, 20 costs, 5 pots, rules typed in by you.
+Install link in the description.
