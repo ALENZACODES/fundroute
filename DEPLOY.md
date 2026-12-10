@@ -41,7 +41,7 @@ Sharing and the installation link (step 6, developer console) still need a brows
 
 ## 3. Register the app
 
-`manifest.yml` ships with a placeholder app id (`ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000`). Registering creates the app in your developer console and should write the real id into `manifest.yml` (check with `git diff`).
+`manifest.yml` in this repository already holds the registered FundRoute app id, so this step is only for creating your own separate copy. In an unregistered copy it holds a placeholder app id (`ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000`). Registering creates the app in your developer console and should write the real id into `manifest.yml` (check with `git diff`).
 
 ```bash
 cd fundroute
@@ -68,16 +68,16 @@ Accept the scopes when asked: `storage:app`, `read:jira-work`, `write:jira-work`
 1. In Jira, create a project (any template; a team managed software or business project works). Note its key, for example `FR`.
 2. Open the project. FundRoute should appear as a tab in the project's navigation, titled **FundRoute (development)**. It may sit under **More**. Note where it lands and update the judge steps below to match.
 3. As a project administrator, press **Load example**. Six work items labelled `fundroute-example` are created (the label is dropped if the project will not accept it) and the Result tab shows CAD 1,500.00 that cannot be covered. The hall rental work item is given a due date of June 15, 2027, which differs from its planned date of May 31, 2027; **Use due date** on that note should copy June 15 into the planned date and rerun the check. Close and reopen the page: it should open on the Result tab with the check already run, and any follow-up already created should still show its link. Press **Reload example** once: it should ask first and keep your plan until you press **Replace my plan with the example**.
-4. On **Funding pots**, add **Contractors** to "Example equipment fund", press **Check plan**: every cost is now covered. Press **Save plan**, then **Save receipt**.
-5. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding**. The panel does not show until then; this is how Forge work item panels work in the new Jira view.
-6. Under **What would close the gap**, press **Create follow-up work item** on the first line. A work item titled "Ask Example equipment fund to also pay for Contractors costs (covers CAD 1,500.00)" should be created and its key shown as a link. Press it again after reloading: it should say the follow-up already exists.
-7. Try a cost line linked to a key that does not exist, for example `FR-999`, and press **Check plan**: the result says the inputs are incomplete and shows no allocation.
+4. Under **What would close the gap**, press **Create follow-up work item** on the first line, while the shortfall is still showing (press **Save receipt** first so there is a baseline). A work item titled "Ask Example equipment fund to also pay for Contractors costs (covers CAD 1,500.00)" should be created and its key shown as a link. Press it again after reloading: it should say the follow-up already exists.
+5. On **Funding pots**, add **Contractors** to "Example equipment fund", press **Check plan**: every cost is now covered. Press **Save plan**, then **Save receipt**.
+6. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding**. The panel does not show until then; this is how Forge work item panels work in the new Jira view.
+7. Try a cost line linked to a key that does not exist, for example a key in your project that does not exist, such as `KAN-999`, and press **Check plan**: the result says the inputs are incomplete and shows no allocation.
 
 While developing, `forge tunnel` runs the backend from this machine and shows its logs.
 
 ## Things to check on the first real deploy
 
-The tests run the page code against stand ins and the Jira calls against a fake Jira, so these have not been seen working and need a look the first time the app runs on a real site. Fix what differs and note it in the submission.
+Status on December 10, 2026: the app is deployed and installed on one developer Jira site, and the project page, the Result tab, the Load example button and the FundRoute funding panel were checked there by hand. Items 3 and 4 below (other project types, issue level security), a second-account install, and the follow-up and receipt flows on a second site are not yet checked. The automated tests use stand ins and a fake Jira, so treat everything not listed as checked as unverified. Fix what differs and note it in the submission.
 
 1. **Where the page appears.** Tab or under **More**, and what the site calls projects and work items (some Marketplace listings say "Spaces" and "Work items"). Match the wording in the page if needed.
 2. **UI Kit behaviour.** The installed type definitions list every prop the pages pass, and `Tabs` is controlled through `selected` and `onChange`. What is not known is how it renders: check that Check plan jumps to the Result tab, that each label focuses its field, that `Box` with both a background colour and `xcss` looks right, that element cells in the tables render, and that the six fields in a cost row do not look cramped on a narrow screen.
@@ -112,11 +112,13 @@ Use the same steps as the "Instructions for judges" section in `submission/DEVPO
 
 1. Open the installation link, choose your site, and install on **Jira**. Approve the requested access.
 2. Open a Jira project where you are a project administrator, then open **FundRoute** in the project's navigation. It may be under **More**.
-3. Press **Load example**. It creates six work items, labelled `fundroute-example` where the project allows labels (safe to delete afterwards), and a made up plan. The Result tab opens with the check already run.
-4. The **Result** tab shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00, and which rule change would close the gap.
-5. Edit any cost or funding pot and press **Check plan**. Save the plan and a receipt to see the comparison with the earlier receipt, and open a linked work item, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see the panel.
+3. Press **Load example**. It creates six work items, labelled `fundroute-example` where the project allows labels (safe to delete afterwards), and a made up plan. The Result tab opens with the check already run and shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00.
+4. While the shortfall is still showing, press **Save receipt**. This is the baseline for the comparison later.
+5. Under **What would close the gap**, press **Create follow-up work item** on the first line, then open the new work item from the link. Return to FundRoute.
+6. On **Funding pots**, add **Contractors** to Example equipment fund and press **Check plan**. The plan is now fully funded, and the comparison shows CAD 1,500.00 more covered than the baseline receipt. Press **Save plan**, then **Save receipt**.
+7. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see how that work item is paid. Forge panels do not open by themselves in the new Jira work item view.
 
-You need to be a project administrator with permission to create work items, in a project whose create screen has no other required fields besides a summary (and, optionally, labels and due date). A new team managed project is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.
+You need these permissions in the project: browse, create work items, edit work items (to save a receipt) and project administration (to load the example), in a project whose create screen has no other required fields besides a summary (and, optionally, labels, a description and due date). A new team-managed project where you are the administrator is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.
 
 ## Keep it running through judging
 

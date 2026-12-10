@@ -22,7 +22,7 @@ Suggestions never change the plan by themselves; get the funder's approval befor
 
 6
 00:01:15,000 --> 00:01:35,000
-The fix becomes a Jira work item for whoever talks to the funder.
+The proposed funding change becomes a Jira follow-up work item.
 
 7
 00:01:35,000 --> 00:01:50,000
@@ -38,7 +38,7 @@ A due date already in Jira can be used as the planned date, on purpose.
 
 10
 00:02:20,000 --> 00:02:30,000
-Allocation follows every rule (6 of 6 checks passed).
+All 6 implemented checks pass for this result.
 
 11
 00:02:30,000 --> 00:02:40,000
