@@ -1,3 +1,5 @@
+// Pin a non-UTC zone so the local-time checks mean the same thing on every machine, including UTC CI runners.
+process.env.TZ = 'America/Toronto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blankCost, comparisonText, deltaText, fromDraft, groupTitle, headline, outFromError, sameDraft, stateLabel, statusLabel, toDraft } from '../src/frontend/view.js';
