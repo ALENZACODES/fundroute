@@ -1,9 +1,5 @@
 # Devpost text: FundRoute
 
-Required on the Codegeist 2026 form (deadline December 22, 2026, 12:00 PM Pacific, which is 3:00 PM in Toronto): a public YouTube video under five minutes, the installation link from the Forge "Start sharing your app" step, setup instructions for judges, a text description of features, how the project meets the technology requirement, and the category and any bonus prizes. Fill in by hand before submitting: the installation link, the public repository link (https://github.com/ALENZACODES/fundroute), the YouTube link, any tools disclosure field, the team member entry, and the category: **Apps for Business Teams** (finance is named in that category). No bonus prize applies: the app has no Rovo, MCP or Teamwork Graph module and is not on the Marketplace.
-
-Do not paste this text until the app has been deployed and the "Things to check on the first real deploy" list in `DEPLOY.md` has been worked through. Two sentences below say what happens on a Jira site; read them again after the first real run and change anything that differs.
-
 **Project title:** FundRoute
 
 **Tagline (short):** Your grants add up. Their rules might not. FundRoute finds the money no allocation can cover, proves it in one sentence, and turns the fix into a Jira work item.
@@ -12,7 +8,7 @@ Do not paste this text until the app has been deployed and the "Things to check 
 
 A community program often runs on several pots of money at once: a city grant, an equipment fund, a foundation grant. Each pot comes with rules. One pays only for staff and supplies, another only for equipment, a third ends on May 31. The budget sheet can show CAD 27,500 of costs and CAD 27,500 of funding and look fine, while the money that is left is the wrong kind of money for the costs that are left. Found late, that can mean a cost paid from money that was not allowed to cover it, or restricted money left unspent when a grant closes. Finding that out by hand means trying combinations of pots and costs until something fits, and a first come, first served approach can miss an allocation that does exist.
 
-The work itself is already planned in Jira. FundRoute answers the funding question inside the project where the work lives.
+The Canada Revenue Agency defines restricted funds as funds "tied to a specific use and not available for the general purposes of the organization" ([CRA glossary](https://www.canada.ca/en/revenue-agency/services/charities-giving/charities/charities-giving-glossary.html)). A grant that ends on a date works the same way: money left over after the end date is lost. Teams that plan work in Jira's business projects have this problem too, and the work itself is already planned there. FundRoute answers the funding question inside the project where the work lives.
 
 ## What it does
 
@@ -68,7 +64,7 @@ Everything in the example is made up and labelled as such: Load example creates 
 
 ## How it meets the technology requirement
 
-FundRoute is a Forge app (`manifest.yml` in the repository) built during the submission period. It uses two Forge modules on Jira, `jira:projectPage` and `jira:issuePanel`, both in UI Kit, with one resolver function. It reads and writes Jira through the Jira Cloud REST API as the signed in user: it checks permissions, reads each linked work item's status and due date, and creates the example work items and the follow-up work items. Plans and receipts live in Forge key value storage. It runs entirely on Forge, with no outside servers and no paid services.
+FundRoute is a Forge app (`manifest.yml` in the repository) built during the submission period (the first commit in the repository is dated November 26, 2026). It uses two Forge modules on Jira, `jira:projectPage` and `jira:issuePanel`, both in UI Kit, with one resolver function. It reads and writes Jira through the Jira Cloud REST API as the signed in user: it checks permissions, reads each linked work item's status and due date, and creates the example work items and the follow-up work items. Plans and receipts live in Forge key value storage. It runs entirely on Forge, with no outside servers and no paid services.
 
 ## Built with
 
@@ -87,7 +83,7 @@ Install with the installation link on a Jira Cloud site and follow the judge ste
 5. Under **What would close the gap**, press **Create follow-up work item** on the first line, then open the new work item from the link. Return to FundRoute.
 If you tried **Use due date** on the hall rental note, press **Discard changes**, then **Check plan**, before the next step.
 6. On **Funding pots**, add **Contractors** to Example equipment fund and press **Check plan**. The plan is now fully funded, and the comparison shows CAD 1,500.00 more covered than the baseline receipt. Press **Save plan**, then **Save receipt**.
-7. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see how that work item is paid. Forge panels do not open by themselves in the new Jira work item view.
+7. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see how that work item is paid. On the site we tested, Forge panels do not open by themselves in the new Jira work item view.
 8. Optional, two minutes, in a second new project (FundRoute keeps one plan per project, so do not add these to the example). Create two work items. Add two costs dated within 2027, Staff CAD 100 and Equipment CAD 100, one per work item. Add two pots with CAD 100 left, open January 1 to December 31, 2027: one Staff only, one Staff and Equipment. Check plan: fully funded, CAD 200.00. Untick Equipment on the second pot and check again: the totals still balance and CAD 100.00 cannot be covered.
 
 You need these permissions in the project: browse, create work items, edit work items (to save a receipt) and project administration (to load the example). Use a project whose ordinary work item type accepts Summary and Description on its create screen and has no other required fields. Labels and Due date are optional: FundRoute retries without them if Jira rejects those fields. A new team-managed project where you are the administrator is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.

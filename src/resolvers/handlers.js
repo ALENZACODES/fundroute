@@ -280,7 +280,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
     },
 
     // Turns one "what would close the gap" line into a Jira work item for whoever will ask the funder.
-    // The text comes from the server's own result, never from the page, and asking twice for the same
+    // The text is written by the server from its own check of the plan, not typed on the page, and asking twice for the same
     // line on the same plan returns the work item already made.
     async createFollowUp({ context, payload }) {
       const project = projectFrom(context);

@@ -17,6 +17,17 @@ async function json(res, what) {
   return res.json();
 }
 
+// One more try after the wait Jira asks for when it answers 429.
+async function getWithRetry(path) {
+  let res = await asUser().requestJira(path);
+  for (let n = 0; n < 2 && res.status === 429; n += 1) {
+    const wait = Math.min(Number(res.headers?.get?.('retry-after')) || 1, 3);
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    res = await asUser().requestJira(path);
+  }
+  return res;
+}
+
 export const jira = {
   async permissions(projectKey) {
     const res = await asUser()
@@ -27,21 +38,24 @@ export const jira = {
 
   async getIssues(keys) {
     const out = {};
-    await Promise.all(
-      keys.map(async (key) => {
-        const res = await asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary,status,assignee,project,duedate`);
-        if (res.status === 404 || res.status === 403) return;
-        const i = await json(res, `Reading ${key}`);
-        out[key] = {
-          key: i.key,
-          summary: i.fields?.summary || '',
-          status: i.fields?.status?.name || '',
-          assignee: i.fields?.assignee?.displayName || null,
-          projectKey: i.fields?.project?.key || '',
-          dueDate: i.fields?.duedate || null,
-        };
-      }),
-    );
+    // A few at a time, so a page with many work items does not trip Jira's rate limit.
+    for (let i = 0; i < keys.length; i += 5) {
+      await Promise.all(
+        keys.slice(i, i + 5).map(async (key) => {
+          const res = await getWithRetry(route`/rest/api/3/issue/${key}?fields=summary,status,assignee,project,duedate`);
+          if (res.status === 404 || res.status === 403) return;
+          const x = await json(res, `Reading ${key}`);
+          out[key] = {
+            key: x.key,
+            summary: x.fields?.summary || '',
+            status: x.fields?.status?.name || '',
+            assignee: x.fields?.assignee?.displayName || null,
+            projectKey: x.fields?.project?.key || '',
+            dueDate: x.fields?.duedate || null,
+          };
+        }),
+      );
+    }
     return out;
   },
 
@@ -61,7 +75,7 @@ export const jira = {
   // Jira's own words. Keys made before a later failure are returned so the caller can remember them.
   async createWorkItems(projectKey, items) {
     const project = await json(await asUser().requestJira(route`/rest/api/3/project/${projectKey}`), 'Reading the project');
-    const type = (project.issueTypes || []).find((t) => !t.subtask && t.name === 'Task') || (project.issueTypes || []).find((t) => !t.subtask);
+    const type = (project.issueTypes || []).find((t) => !t.subtask && t.hierarchyLevel === 0 && t.name === 'Task') || (project.issueTypes || []).find((t) => !t.subtask && t.hierarchyLevel === 0) || (project.issueTypes || []).find((t) => !t.subtask);
     if (!type) throw new UserError('This project has no ordinary work item type to create items with.');
     const keys = [];
     for (const item of items) {
@@ -82,12 +96,10 @@ async function createOne(projectKey, typeId, item) {
       project: { key: projectKey },
       issuetype: { id: typeId },
       summary: item.summary,
-      description: {
-        type: 'doc',
-        version: 1,
-        content: [{ type: 'paragraph', content: [{ type: 'text', text: item.text }] }],
-      },
     };
+    if (!dropped.has('description')) {
+      fields.description = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: item.text }] }] };
+    }
     if (item.label && !dropped.has('labels')) fields.labels = [item.label];
     if (item.dueDate && !dropped.has('duedate')) fields.duedate = item.dueDate;
     const res = await asUser().requestJira(route`/rest/api/3/issue`, {
@@ -105,6 +117,10 @@ async function createOne(projectKey, typeId, item) {
     const body = await res.json().catch(() => ({}));
     if (res.status === 400 && body?.errors?.labels && item.label && !dropped.has('labels')) {
       dropped.add('labels');
+      continue;
+    }
+    if (res.status === 400 && body?.errors?.description && !dropped.has('description')) {
+      dropped.add('description');
       continue;
     }
     if (res.status === 400 && body?.errors?.duedate && item.dueDate && !dropped.has('duedate')) {

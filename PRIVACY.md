@@ -6,6 +6,6 @@ FundRoute runs inside your Jira Cloud site as an Atlassian Forge app.
 - **Where it is stored:** in Forge key value storage, which Atlassian hosts for the site where the app is installed.
 - **What it does not do:** it sends nothing to servers outside Jira, has no analytics or tracking of its own, uses no Forge language models, and does not sell or share data.
 - **Jira data:** it reads work items in the current project (key, summary, status and due date) and creates work items as the signed in person, using that person's Jira permissions.
-- **Removal:** uninstalling the app from the site removes the data it stored.
+- **Removal:** after the app is uninstalled, Atlassian deletes FundRoute's Forge storage under its Forge data retention rules. Work items FundRoute created, such as the example and follow-up work items, stay in Jira until you delete them.
 
 Questions: https://github.com/ALENZACODES/fundroute/issues
