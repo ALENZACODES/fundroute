@@ -92,7 +92,7 @@ npm test
 npm run demo
 ```
 
-You should see `tests 94` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
+You should see `tests 95` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
 
 ```
 == Made up example, as loaded
@@ -108,11 +108,11 @@ npm run check        # bundles both UI Kit pages and the backend with the Forge 
 
 ## Install it on a Jira site
 
-See [DEPLOY.md](DEPLOY.md). The short version: `forge register`, `forge deploy -e production`, then share an installation link from the developer console.
+Judges: install FundRoute with the installation link on the Devpost entry, then follow "Instructions for judges" in [submission/DEVPOST.md](submission/DEVPOST.md). To make your own separate copy of the app, follow [DEPLOY.md](DEPLOY.md); `forge register` registers that separate app.
 
 ## Tests
 
-`npm test` runs 94 tests with Node's built in test runner:
+`npm test` runs 95 tests with Node's built in test runner:
 
 - money parsing and formatting in cents, date checks, and validation of every field;
 - allocation cases: fully funded, the balanced but short case, a cost no pot may pay for, date window edges, splitting a cost to the cent, a case a first come, first served approach gets wrong, two separate shortages, tie break rules, and the full size of 5 pots and 20 costs;
@@ -126,7 +126,7 @@ See [DEPLOY.md](DEPLOY.md). The short version: `forge register`, `forge deploy -
 ## Limits of this version
 
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
-- The app was deployed to Forge production and installed on a developer Jira site on December 10, 2026. Checked there by hand: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. Not yet done: an install by a second account on another site, and the contractor comparison after the funder agrees on a second site. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
+- The app was deployed to Forge production and installed on a developer Jira site on December 10, 2026. Checked there by hand: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. The contractor comparison after the funder agrees was also run there and is shown in the demo video. Not yet done: an install by a second account on another site, other project types, and issue level security. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.
 - The rules are what the user types in. FundRoute does not read funding agreements.
 - A receipt is a dated record of a calculation, not a commitment of money.
