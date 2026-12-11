@@ -39,7 +39,7 @@ On each **work item**, a panel shows the cost lines linked to it and how the lat
 
 ## Demo video
 
-https://youtu.be/aItIcT_MTIM (1:42, recorded from the app running on a Jira Cloud site).
+https://youtu.be/dWB2x7a6LMQ (1:53, recorded from the app running on a Jira Cloud site).
 
 ## Screenshots
 
@@ -93,7 +93,7 @@ npm test
 npm run demo
 ```
 
-You should see `tests 100` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
+You should see `tests 102` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
 
 ```
 == Made up example, as loaded
@@ -113,7 +113,7 @@ Judges: install FundRoute with the installation link on the Devpost entry, then 
 
 ## Tests
 
-`npm test` runs 100 tests with Node's built in test runner:
+`npm test` runs 102 tests with Node's built in test runner:
 
 - money parsing and formatting in cents, date checks, and validation of every field;
 - allocation cases: fully funded, the balanced but short case, a cost no pot may pay for, date window edges, splitting a cost to the cent, a case a first come, first served approach gets wrong, two separate shortages, tie break rules, and the full size of 5 pots and 20 costs;

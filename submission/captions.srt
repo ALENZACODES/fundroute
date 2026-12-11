@@ -1,45 +1,45 @@
 1
-00:00:00,100 --> 00:00:15,751
-The budget balances, but the rules on each grant can still leave costs
-unpaid.
+00:00:00,100 --> 00:00:16,471
+The budget balances, but grant rules can still leave costs uncovered.
+For program and finance leads who plan in Jira.
 
 2
-00:00:16,955 --> 00:00:28,856
+00:00:17,672 --> 00:00:29,817
 The totals balance. CAD 1,500.00 still cannot be covered, and here is
 why.
 
 3
-00:00:30,058 --> 00:00:36,902
+00:00:31,019 --> 00:00:38,038
 Costs are tied to work items. Each pot has its own categories and
 dates.
 
 4
-00:00:38,104 --> 00:00:47,851
+00:00:39,240 --> 00:00:49,080
 Suggestions never edit the plan. One click makes a Jira follow-up for
 the funder conversation.
 
 5
-00:00:49,054 --> 00:00:52,270
+00:00:50,174 --> 00:01:00,571
 A receipt records the inputs, the result, who saved it and when.
 
 6
-00:00:53,471 --> 00:01:03,491
-With the funder's approval: every cost paid, CAD 1,500.00 more than
-the receipt.
+00:01:01,772 --> 00:01:13,371
+With the funder's approval, every planned cost can be covered: CAD
+1,500.00 more than the receipt.
 
 7
-00:01:04,485 --> 00:01:13,349
+00:01:14,370 --> 00:01:22,584
 Saving a receipt is refused if the plan changed after you checked it.
 
 8
-00:01:14,551 --> 00:01:20,037
+00:01:28,599 --> 00:01:34,189
 All 6 implemented checks pass for this result.
 
 9
-00:01:21,238 --> 00:01:32,738
+00:01:34,989 --> 00:01:46,031
 On each work item: app actions, then FundRoute funding.
 
 10
-00:01:33,688 --> 00:01:40,695
-For program and finance leads who plan in Jira. Runs on Forge. Calls
-nothing outside Jira.
+00:01:46,181 --> 00:01:51,772
+Runs on Forge. Plans and receipts stay in your Jira site's Forge
+storage.

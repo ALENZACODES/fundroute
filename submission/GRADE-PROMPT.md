@@ -26,10 +26,10 @@ You are a strict judge for Atlassian Codegeist 2026 on Devpost. Grade the FundRo
 - Forge deploy and install: DONE on Dec 10, 2026. Deployed to Forge production and installed in Jira on johnkhan-dev.atlassian.net; the development install was removed so only one copy shows. The round 1 fixes are deployed to production. Tried by hand in Jira: the project page and Result tab passed. The FundRoute funding panel also works when opened from the work item's app actions button.
 - Installation link: CREATED (Distribution set to Sharing on Dec 10, 2026).
 - Second account install test: not done. It would need a second Atlassian account or site, and the entrant is not creating new accounts for this.
-- Video: public on YouTube, 1:42, https://youtu.be/aItIcT_MTIM . Recorded from the production app, with voiceover and burned-in captions. It shows the CAD 1,500.00 gap, the follow-up work item, saving a receipt, adding Contractors for a fully funded result, saving that plan and a second receipt (refused if the plan changed after the result was checked), the six checks and the work item panel showing the latest receipt.
+- Video: public on YouTube, 1:53, https://youtu.be/dWB2x7a6LMQ . Recorded from the production app, with voiceover and burned-in captions. It shows the CAD 1,500.00 gap, the follow-up work item, saving a receipt, adding Contractors for a fully funded result, saving that plan and a second receipt (refused if the plan changed after the result was checked), the six checks and the work item panel showing the latest receipt.
 - Submission: submitted on Devpost on December 10, 2026; it stays editable until the deadline. Four screenshots are in docs/screens and the README. Production run by hand on December 10, 2026 (one developer site): project page, Load example, Result tab, gap list, follow-up work item, allocation, Use due date, six checks, saving receipts, the contractor comparison, and the work item panel.
 - Repository: https://github.com/ALENZACODES/fundroute
-- Tests: 100 tests, 100 pass (node --test). Offline Forge lint: no issues. Offline UI Kit and backend bundles: ok.
+- Tests: 102 tests, 102 pass (node --test). Offline Forge lint: no issues. Offline UI Kit and backend bundles: ok.
 
 ## What to return
 
@@ -58,7 +58,7 @@ You are a strict judge for Atlassian Codegeist 2026 on Devpost. Grade the FundRo
 
 A community program often runs on several pots of money at once: a city grant, an equipment fund, a foundation grant. Each pot comes with rules. One pays only for staff and supplies, another only for equipment, a third ends on May 31. The budget sheet can show CAD 27,500 of costs and CAD 27,500 of funding and look fine, while the money that is left is the wrong kind of money for the costs that are left. Found late, that can mean a cost paid from money that was not allowed to cover it, or restricted money left unspent when a grant closes. Finding that out by hand means trying combinations of pots and costs until something fits, and a first come, first served approach can miss an allocation that does exist.
 
-The Canada Revenue Agency defines restricted funds as funds "tied to a specific use and not available for the general purposes of the organization" ([CRA glossary](https://www.canada.ca/en/revenue-agency/services/charities-giving/charities/charities-giving-glossary.html)). A grant that ends on a date works the same way: money left over after the end date is usually lost or returned. The work itself is already planned in Jira, so the funding question belongs next to it. FundRoute answers the funding question inside the project where the work lives.
+The Canada Revenue Agency defines restricted funds as funds "tied to a specific use and not available for the general purposes of the organization" ([CRA glossary](https://www.canada.ca/en/revenue-agency/services/charities-giving/charities/charities-giving-glossary.html)). Dates matter too: a pot cannot cover a cost dated outside the eligibility dates entered for it. The work itself is already planned in Jira, so the funding question belongs next to it. FundRoute answers the funding question inside the project where the work lives.
 
 ## What it does
 
@@ -77,7 +77,7 @@ On a project page you enter up to 20 cost lines (each linked to a work item, wit
 
 Everything in the example is made up and labelled as such: Load example creates six work items and a plan for an imaginary community kitchen where costs and funding both total CAD 27,500 and CAD 1,500 still cannot be covered.
 
-**How it compares.** On December 10, 2026 I searched the Atlassian Marketplace for Jira Cloud apps matching "grant", "restricted fund" and "budget". The "grant" and "restricted fund" results were about permissions and restricted fields. The top "budget" results, such as Budgety, Clerk Budgets and Financials for Jira, track planned and actual costs against budgets. In the first ten results of each search I did not find an app that checks whether several funding sources, each limited to certain cost categories and dates, can cover a plan together, or that explains a shortfall.
+**How it compares.** On December 10, 2026 I searched the Atlassian Marketplace for Jira Cloud apps matching "grant", "restricted fund" and "budget". The "grant" and "restricted fund" results were about permissions and restricted fields. The top "budget" results, such as Budgety, Clerk Budgets and Financials for Jira, track planned and actual costs against budgets. In the first ten results of each search I did not find an app that checks whether several funding sources, each limited to certain cost categories and dates, can cover a plan together, or that explains a shortfall. The queries, results and limits are recorded in docs/marketplace-review.md.
 
 ## How we built it
 
@@ -142,42 +142,42 @@ You need these permissions in the project: browse, create work items, edit work 
 
 # FundRoute demo video script
 
-Length: 1:42. Voiceover is read as written below. Captions are in captions.srt.
+Length: 1:53. Voiceover is read as written below. Captions are in captions.srt.
 
 | Time | Shot | On screen caption |
 |---|---|---|
-| 0:00 | problem | The budget balances, but the rules on each grant can still leave costs unpaid. |
-| 0:16 | result | The totals balance. CAD 1,500.00 still cannot be covered, and here is why. |
-| 0:30 | inputs | Costs are tied to work items. Each pot has its own categories and dates. |
-| 0:38 | gap | Suggestions never edit the plan. One click makes a Jira follow-up for the funder conversation. |
-| 0:49 | receipt | A receipt records the inputs, the result, who saved it and when. |
-| 0:53 | funded | With the funder's approval: every cost paid, CAD 1,500.00 more than the receipt. |
-| 1:04 | savechanged | Saving a receipt is refused if the plan changed after you checked it. |
-| 1:14 | checks | All 6 implemented checks pass for this result. |
-| 1:21 | panel | On each work item: app actions, then FundRoute funding. |
-| 1:33 | end | For program and finance leads who plan in Jira. Runs on Forge. Calls nothing outside Jira. |
+| 0:00 | problem | The budget balances, but grant rules can still leave costs uncovered. For program and finance leads who plan in Jira. |
+| 0:17 | result | The totals balance. CAD 1,500.00 still cannot be covered, and here is why. |
+| 0:31 | inputs | Costs are tied to work items. Each pot has its own categories and dates. |
+| 0:39 | gap | Suggestions never edit the plan. One click makes a Jira follow-up for the funder conversation. |
+| 0:50 | receipt | A receipt records the inputs, the result, who saved it and when. |
+| 1:01 | funded | With the funder's approval, every planned cost can be covered: CAD 1,500.00 more than the receipt. |
+| 1:14 | savechanged | Saving a receipt is refused if the plan changed after you checked it. |
+| 1:28 | checks | All 6 implemented checks pass for this result. |
+| 1:34 | panel | On each work item: app actions, then FundRoute funding. |
+| 1:46 | end | Runs on Forge. Plans and receipts stay in your Jira site's Forge storage. |
 
 ## Voiceover
 
-**0:00, problem.** A community program often runs on several grants, and each one pays only for certain costs, between certain dates. The budget can balance and still fail. A cost gets paid from money that was not allowed to cover it, or restricted money is left unspent when a grant closes.
+**0:00, problem.** A community program often runs on several grants, and each one pays only for certain costs, between certain dates. The budget can balance and still fail, because the money left is the wrong kind for the costs that remain. FundRoute is for program and finance leads who plan their work in Jira.
 
-**0:16, result.** FundRoute checks this inside Jira. Here the costs and the funding both come to twenty seven thousand five hundred dollars, yet fifteen hundred dollars cannot be paid. It names the stuck costs and the only pots allowed to pay for them.
+**0:17, result.** FundRoute checks this inside Jira. Here the costs and the funding both come to twenty seven thousand five hundred dollars, yet fifteen hundred dollars cannot be paid. It names the stuck costs and the only pots allowed to pay for them.
 
-**0:30, inputs.** Each cost is linked to a Jira work item. Each pot has an amount left, the categories it may pay for, and its dates.
+**0:31, inputs.** Each cost is linked to a Jira work item. Each pot has an amount left, the categories it may pay for, and its dates.
 
-**0:38, gap.** It reruns the allocation with one rule relaxed at a time and shows what each change would cover. One click turns a suggestion into a Jira work item, with the reason written in.
+**0:39, gap.** It reruns the allocation with one rule relaxed at a time and shows what each change would cover. One click turns a suggestion into a Jira work item, with the reason written in.
 
-**0:49, receipt.** Save a receipt to record this answer, with who saved it and when.
+**0:50, receipt.** Save a receipt to record this answer. It keeps the plan, the result, who saved it and when, so you can compare against it later, and so the team can see what was checked before anyone talks to the funder.
 
-**0:53, funded.** Say the funder lets the equipment fund pay for contractors. Add the category and check again. Every cost is now paid, and the comparison shows fifteen hundred dollars more covered than the receipt.
+**1:01, funded.** Say the funder lets the equipment fund pay for contractors. Add the category and check again. Every planned cost can now be covered under the entered rules, and the comparison shows fifteen hundred dollars more covered than the receipt.
 
-**1:04, savechanged.** Now save the changed plan, and save a second receipt. The app only saves it if the plan is still the one you just checked, so a receipt always matches the result on screen.
+**1:14, savechanged.** Now save the changed plan, then save a second receipt. The app compares the checked plan's fingerprint with the saved plan, and refuses the receipt if they differ.
 
-**1:14, checks.** A separate checker rereads every rule and adds up the cents on its own. All six checks pass.
+**1:28, checks.** A separate checker rereads every rule and adds up the cents on its own. All six checks pass.
 
-**1:21, panel.** On any work item, open app actions and choose FundRoute funding. The panel shows how that work item is paid in the latest saved receipt, which now covers it in full, and says if the plan has changed since.
+**1:34, panel.** On any work item, open app actions and choose FundRoute funding. The panel shows which funding pots cover that work item's costs in the latest saved receipt, and says if the plan has changed since.
 
-**1:33, end.** FundRoute is for program and finance leads who plan their work in Jira. It runs on Forge and calls nothing outside Jira.
+**1:46, end.** Plans and receipts stay in your Jira site's Forge storage. FundRoute has no outside server.
 
 ## README.md
 
@@ -222,7 +222,7 @@ On each **work item**, a panel shows the cost lines linked to it and how the lat
 
 ## Demo video
 
-https://youtu.be/aItIcT_MTIM (1:42, recorded from the app running on a Jira Cloud site).
+https://youtu.be/dWB2x7a6LMQ (1:53, recorded from the app running on a Jira Cloud site).
 
 ## Screenshots
 
@@ -232,8 +232,8 @@ Taken on a Jira Cloud site on December 10, 2026. All names and amounts are made 
 |---|---|
 | ![Result: the totals balance but CAD 1,500.00 cannot be covered](docs/screens/01-result-gap.png) | ![Suggestions to close the gap, with follow-up work items created](docs/screens/02-follow-up-created.png) |
 | The totals balance, yet CAD 1,500.00 cannot be covered. | Each suggestion can become a Jira follow-up. |
-| ![After the funder agrees, every cost can be paid](docs/screens/03-fully-funded.png) | ![The FundRoute funding panel on a work item](docs/screens/04-issue-panel.png) |
-| With one approved change, every cost is paid. | The panel on a work item shows how it is paid. |
+| ![After the funder agrees, every planned cost can be covered](docs/screens/03-fully-funded.png) | ![The FundRoute funding panel on a work item](docs/screens/04-issue-panel.png) |
+| In this made up example, adding Contractors makes every planned cost coverable. | The panel on a work item shows how it is covered. |
 
 ## How it works
 
@@ -248,7 +248,7 @@ When there is a shortfall, FundRoute reads the groups of costs and pots that are
 
 A separate checker, written without the solver or its helpers, rereads the rules and adds up the cents itself. It confirms that every allocated amount follows its pot's category and date rules, that no pot pays out more than it holds, that no cost is overpaid, that the totals add up, and, for a shortfall, that the groups prove no allocation could cover more. The page lists each check.
 
-Every result comes from this fixed calculation. The app makes no calls outside Jira and stores nothing outside Forge storage.
+Every result comes from this fixed calculation. FundRoute keeps its plans and receipts in Forge storage and creates example and follow-up work items in Jira. It uses no third-party backend.
 
 ## Forge and Jira
 
@@ -309,7 +309,7 @@ Judges: install FundRoute with the installation link on the Devpost entry, then 
 
 ## Limits of this version
 
-- Saving checks the version you saw. A receipt is saved only if the saved plan is still the one whose result you checked. A plan save is refused if someone else changed the plan after you opened it. Two clicks on the same suggestion make one follow-up work item. Forge storage has no atomic compare and swap, so the receipt list and the follow-up claim are written, read back and retried. That narrows the window but does not close it: two saves in the very same instant can still leave only the later one.
+- Saving checks the version you saw. The server refuses a receipt unless it is sent the version of the result you checked and the saved plan still matches it. A plan save needs the version you opened and is refused if someone else changed the plan after that. A suggestion that already has a follow-up reuses it, and two quick clicks usually make one. Forge storage has no atomic compare and swap, so the receipt list and the follow-up claim are written, read back and retried. That narrows the window but does not close it: two saves in the very same instant can still leave only the later one, and two requests racing for the same follow-up, or an interruption after Jira creates it, can still produce a duplicate.
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
 - The app was deployed to Forge production and installed on a developer Jira site on December 10, 2026. Checked there by hand: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. The contractor comparison after the funder agrees was also run there and is shown in the demo video. Not yet done: an install by a second account on another site, other project types, and issue level security. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.
@@ -466,6 +466,21 @@ FundRoute runs inside your Jira Cloud site as an Atlassian Forge app.
 - **Removal:** after the app is uninstalled, Atlassian deletes FundRoute's Forge storage under its Forge data retention rules. Work items FundRoute created, such as the example and follow-up work items, stay in Jira until you delete them.
 
 Questions: https://github.com/ALENZACODES/fundroute/issues
+- **Who can see the plan:** everyone who can browse the project can see its funding plan, including cost labels and amounts linked to restricted work items. Do not type anything into a cost label that people with project access should not see.
+
+## docs/marketplace-review.md
+
+# Marketplace comparison
+
+Searched on December 10, 2026 with the Atlassian Marketplace REST search (`https://marketplace.atlassian.com/rest/2/addons?text=<query>&hosting=cloud&application=jira&limit=10`). Only the first ten results of each query were read, and only each app's listing summary, so this is a bounded check and not a survey of every app. A listing summary that does not mention a feature is not proof that the app lacks it.
+
+| Query | Results 1 to 10 (listing summaries) | Relevant to category and date rules for funding pots? |
+|---|---|---|
+| grant | Customfield Editor for Jira; Custom Field Ambassadors; Github Access Automation for Jira; Access Governance Reporter; My Requests Extension for JSM; Permission Access Audit for Jira; Manage Users for Jira Cloud; Access Audit for Jira; AI Clearance; Dashboard Hub Pro | No. "Grant" here means permissions and access. |
+| restricted fund | Restrict Issue Types for Jira; Sealfield: Restricted Fields for Jira; Comment Defaults; SubRule; API Key Manager for Jira; Protected Fields; Secure Custom Fields for Jira; Secure Admin; Fieldify; Vera Electronic Signatures | No. "Restricted" here means access control. |
+| budget | Budgety for Jira; ESU - Progress Bars, Budget & Hierarchy Sum-Up; Clerk Budgets; Worklog360; Time & Cost Tracker for Jira; HawkBudget; OnBudget; Financials for Jira; Budget Dashboard; Budgeting and Cost Tracking by Zen | Closest. Their summaries describe tracking planned and actual cost, time or CAPEX and OPEX. None of the ten summaries mentions checking several restricted sources together against each cost's category and date. |
+
+What remains uncertain: a listing summary is short, so one of these apps may do more than it says, and an app outside the first ten results may do this. FundRoute does not claim that no such app exists.
 
 ## manifest.yml
 
@@ -635,7 +650,7 @@ async function createOne(projectKey, typeId, item) {
       dropped.add('labels');
       continue;
     }
-    if (res.status === 400 && body?.errors?.description && !dropped.has('description')) {
+    if (res.status === 400 && body?.errors?.description && !item.requireDescription && !dropped.has('description')) {
       dropped.add('description');
       continue;
     }
@@ -786,7 +801,7 @@ const FOLLOW_UP_CLAIM_MS = 30000;
 
 export function makeHandlers({ store, jira, now = () => new Date().toISOString(), newId = () => randomBytes(6).toString('hex') }) {
   // Forge storage has no compare and swap, so shared lists are written, read back, and merged again
-  // if another request replaced them in between. This narrows the window to almost nothing.
+  // if another request replaced them in between. This catches many overlapping writes but is not atomic.
   async function updateList(key, id, build) {
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const current = (await store.get(key)) || [];
@@ -846,7 +861,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       if (errors.length) throw new UserError('Fix the highlighted fields before saving.', errors);
       const before = await readPlan(project.id);
       const beforeVersion = fingerprint(normalizePlan(before).plan);
-      if (payload?.baseVersion && payload.baseVersion !== beforeVersion) {
+      if (!payload?.baseVersion || payload.baseVersion !== beforeVersion) {
         throw new UserError('Someone else changed this plan after you opened it. Reload the page to see their version, then make your change again.');
       }
       const d = diffPlans(normalizePlan(before).plan, plan);
@@ -871,7 +886,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       await requirePermission(jira, project.key, 'EDIT_ISSUES', 'You need permission to edit work items to save a receipt.');
       const out = await compute(jira, project.key, await readPlan(project.id), await readLatestReceipt(project.id));
       if (out.state !== 'ok') throw new UserError('The saved plan cannot be run yet. Fix the inputs first.', out.errors || out.problems);
-      if (payload?.reviewedVersion && payload.reviewedVersion !== out.fingerprint) {
+      if (!payload?.reviewedVersion || payload.reviewedVersion !== out.fingerprint) {
         throw new UserError('A receipt records the saved plan, and the saved plan is not the one you just checked. Save your changes or reload the page, press Check plan, then save the receipt.');
       }
       const receipt = {
@@ -885,6 +900,9 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         allocations: out.result.allocations,
         verified: out.verification.ok,
       };
+      if (fingerprint(normalizePlan(await readPlan(project.id)).plan) !== out.fingerprint) {
+        throw new UserError('The saved plan changed while the receipt was being made, so no receipt was saved. Press Check plan, then save the receipt again.');
+      }
       await store.set(receiptKey(project.id, receipt.id), receipt);
       const short = { id: receipt.id, savedAt: receipt.savedAt, savedBy: receipt.savedBy, fingerprint: receipt.fingerprint, summary: receipt.summary };
       const before = await readReceipts(project.id);
@@ -974,7 +992,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         "FundRoute does not change the plan by itself. Get the funder's approval before the plan is edited.",
         `Made from a FundRoute check run on ${friendlyDate(now().slice(0, 10))}.`,
       ].join('\n');
-      const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]).catch((error) => ({ keys: [], error }));
+      const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text, requireDescription: true }]).catch((error) => ({ keys: [], error }));
       if (created.error) {
         const latest = (await store.get(followUpsKey(project.id))) || {};
         if (latest[memoKey]?.claim === claim) { delete latest[memoKey]; await store.set(followUpsKey(project.id), latest); }
