@@ -304,3 +304,13 @@ test('saved follow-up links are returned in getState so they show after a reload
   const slot = s.followUps[`${repair.key}|${out.fingerprint}`];
   assert.equal(slot.key, made.key);
 });
+
+test('getState leaves out follow-up links to work items the person cannot open', async () => {
+  const { h, jira } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  const out = await h.run({ context: ctx, payload: { plan: shortPlan() } });
+  const repair = out.repairs[0];
+  const made = await h.createFollowUp({ context: ctx, payload: { plan: shortPlan(), repairKey: repair.key } });
+  delete jira.issues[made.key];
+  const s = await h.getState({ context: ctx });
+  assert.equal(s.followUps[`${repair.key}|${out.fingerprint}`], undefined);
+});

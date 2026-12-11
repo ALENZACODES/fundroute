@@ -9,7 +9,11 @@ export { JIRA_PERMISSIONS };
 export { JIRA_SEARCH_PATH } from './jira-const.js';
 
 async function json(res, what) {
-  if (!res.ok) throw new Error(`${what} failed with status ${res.status}`);
+  if (!res.ok) {
+    const err = new Error(`${what} failed with status ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
   return res.json();
 }
 

@@ -12,7 +12,7 @@ Spotting this by hand means trying combinations of pots and costs until somethin
 
 ### Why not a spreadsheet or a budget app
 
-A basic budget sheet can show balanced totals without checking whether every category and date rule can be met at the same time. FundRoute does that check inside Jira, explains a shortfall no allocation can avoid, and turns a proposed change into a follow-up work item. I have not compared it with specific grant management or budget products.
+A basic budget sheet can show balanced totals without checking whether every category and date rule can be met at the same time. FundRoute does that check inside Jira, explains a shortfall no allocation can avoid, and turns a proposed change into a follow-up work item. On December 10, 2026 I searched the Atlassian Marketplace for Jira Cloud apps matching "grant", "restricted fund" and "budget". The "grant" and "restricted fund" results were about permissions and restricted fields. The top "budget" results, such as Budgety, Clerk Budgets and Financials for Jira, track planned and actual costs against budgets. In the first ten results of each search I did not find an app that checks whether several funding sources, each limited to certain cost categories and dates, can cover a plan together, or that explains a shortfall.
 
 Who it is for: a program coordinator or finance lead in a nonprofit or community group that already plans its work in Jira. It is not for teams that do not use Jira.
 
@@ -127,7 +127,7 @@ See [PRIVACY.md](PRIVACY.md) for what FundRoute stores and where.
 
 ## A second plan to try
 
-Besides the kitchen example, this small plan checks that the answer follows the rules and is not fixed. Make two work items, then two costs (Staff CAD 100 and Equipment CAD 100) and two pots with CAD 100 left each: a staff only pot, and a flexible pot allowed to pay for Staff and Equipment, both open for the dates of the costs. The check pays everything (CAD 200 covered), because the staff only pot pays the staff cost and the flexible pot pays the equipment cost. Now remove Equipment from the flexible pot: the totals still balance at CAD 200, but CAD 100 cannot be covered. The engine gives exactly these two answers when run on this plan.
+Use a second new project for this, because FundRoute keeps one plan per project. Besides the kitchen example, this small plan checks that the answer follows the rules and is not fixed. Make two work items, then two costs (Staff CAD 100 and Equipment CAD 100) and two pots with CAD 100 left each: a staff only pot, and a flexible pot allowed to pay for Staff and Equipment, both open for the dates of the costs. The check pays everything (CAD 200 covered), because the staff only pot pays the staff cost and the flexible pot pays the equipment cost. Now remove Equipment from the flexible pot: the totals still balance at CAD 200, but CAD 100 cannot be covered. The engine gives exactly these two answers when run on this plan.
 
 ## Who can see what
 

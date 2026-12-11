@@ -124,6 +124,14 @@ async function compute(jira, projectKey, plan, latest) {
 }
 
 export function makeHandlers({ store, jira, now = () => new Date().toISOString() }) {
+  // Only return follow-up links for work items this person can open now.
+  async function visibleFollowUps(projectId) {
+    const memo = (await store.get(followUpsKey(projectId))) || {};
+    const entries = Object.entries(memo);
+    if (!entries.length) return {};
+    const live = await jira.getIssues([...new Set(entries.map(([, v]) => v.key))]);
+    return Object.fromEntries(entries.filter(([, v]) => live[v.key]));
+  }
   async function readPlan(projectId) {
     return (await store.get(planKey(projectId))) || emptyPlan();
   }
@@ -150,7 +158,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         canEditFunds: Boolean(perms.ADMINISTER_PROJECTS),
         canCreateItems: Boolean(perms.CREATE_ISSUES),
         receipts,
-        followUps: (await store.get(followUpsKey(project.id))) || {},
+        followUps: await visibleFollowUps(project.id),
       };
     },
 

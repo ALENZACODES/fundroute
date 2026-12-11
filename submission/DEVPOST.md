@@ -31,6 +31,8 @@ On a project page you enter up to 20 cost lines (each linked to a work item, wit
 
 Everything in the example is made up and labelled as such: Load example creates six work items and a plan for an imaginary community kitchen where costs and funding both total CAD 27,500 and CAD 1,500 still cannot be covered.
 
+**How it compares.** On December 10, 2026 I searched the Atlassian Marketplace for Jira Cloud apps matching "grant", "restricted fund" and "budget". The "grant" and "restricted fund" results were about permissions and restricted fields. The top "budget" results, such as Budgety, Clerk Budgets and Financials for Jira, track planned and actual costs against budgets. In the first ten results of each search I did not find an app that checks whether several funding sources, each limited to certain cost categories and dates, can cover a plan together, or that explains a shortfall.
+
 ## How we built it
 
 - **The engine.** A minimum cost maximum flow on a network of pots and costs, in integer cents, so the result is exact and is the largest amount any allocation could cover. Two tie break rules keep it predictable: the pot that closes first pays first, and when money is short the costs planned later are left uncovered first. When there is a shortfall, the groups of costs and pots still blocked after the flow give the proof: each group's need is more than everything its allowed pots hold, and the group gaps add up to the whole shortfall.
@@ -62,7 +64,7 @@ Everything in the example is made up and labelled as such: Load example creates 
 
 - Let a project define its own cost categories, instead of the ten fixed ones in this version.
 - Matching requirements and cash flow timing, which the version here does not model.
-- Talk to program coordinators and finance leads who plan in Jira and change what does not fit how they work.
+- Put it in front of program coordinators and finance leads who plan in Jira, and change what does not fit how they work.
 
 ## How it meets the technology requirement
 
@@ -79,12 +81,13 @@ Install with the installation link on a Jira Cloud site and follow the judge ste
 ### Instructions for judges
 
 1. Open the installation link, choose your site, and install on **Jira**. Approve the requested access.
-2. Create a new team-managed project where you are the administrator (a project with extra required fields will refuse the example), then open **FundRoute** in the project's navigation. It may be under **More**.
+2. Create a new team-managed project where you are the administrator (a project with extra required fields will refuse the example), then open **FundRoute** in the project's navigation. On December 10, 2026 it appeared as a **FundRoute** tab next to **Reports**; on a narrow screen it may be under **More**.
 3. Press **Load example**. It creates six work items, labelled `fundroute-example` where the project allows labels (safe to delete afterwards), and a made up plan. The Result tab opens with the check already run and shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00.
 4. While the shortfall is still showing, press **Save receipt**. This is the baseline for the comparison later.
 5. Under **What would close the gap**, press **Create follow-up work item** on the first line, then open the new work item from the link. Return to FundRoute.
+If you tried **Use due date** on the hall rental note, press **Discard changes**, then **Check plan**, before the next step.
 6. On **Funding pots**, add **Contractors** to Example equipment fund and press **Check plan**. The plan is now fully funded, and the comparison shows CAD 1,500.00 more covered than the baseline receipt. Press **Save plan**, then **Save receipt**.
 7. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see how that work item is paid. Forge panels do not open by themselves in the new Jira work item view.
-8. Optional, two minutes: add two work items and two costs (Staff CAD 100, Equipment CAD 100) and two pots of CAD 100 (one Staff only, one Staff and Equipment). Check plan covers CAD 200. Remove Equipment from the second pot: the totals still balance and CAD 100 cannot be covered.
+8. Optional, two minutes, in a second new project (FundRoute keeps one plan per project, so do not add these to the example). Create two work items. Add two costs dated within 2027, Staff CAD 100 and Equipment CAD 100, one per work item. Add two pots with CAD 100 left, open January 1 to December 31, 2027: one Staff only, one Staff and Equipment. Check plan: fully funded, CAD 200.00. Untick Equipment on the second pot and check again: the totals still balance and CAD 100.00 cannot be covered.
 
-You need these permissions in the project: browse, create work items, edit work items (to save a receipt) and project administration (to load the example), Use a project whose ordinary work item type accepts Summary and Description on its create screen and has no other required fields. Labels and Due date are optional: FundRoute retries without them if Jira rejects those fields. A new team-managed project where you are the administrator is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.
+You need these permissions in the project: browse, create work items, edit work items (to save a receipt) and project administration (to load the example). Use a project whose ordinary work item type accepts Summary and Description on its create screen and has no other required fields. Labels and Due date are optional: FundRoute retries without them if Jira rejects those fields. A new team-managed project where you are the administrator is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.

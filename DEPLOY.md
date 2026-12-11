@@ -108,17 +108,7 @@ Open the installation link signed in as an administrator of a site where you are
 
 ## Instructions for judges
 
-Use the same steps as the "Instructions for judges" section in `submission/DEVPOST.md`. In short:
-
-1. Open the installation link, choose your site, and install on **Jira**. Approve the requested access.
-2. Open a Jira project where you are a project administrator, then open **FundRoute** in the project's navigation. It may be under **More**.
-3. Press **Load example**. It creates six work items, labelled `fundroute-example` where the project allows labels (safe to delete afterwards), and a made up plan. The Result tab opens with the check already run and shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00.
-4. While the shortfall is still showing, press **Save receipt**. This is the baseline for the comparison later.
-5. Under **What would close the gap**, press **Create follow-up work item** on the first line, then open the new work item from the link. Return to FundRoute.
-6. On **Funding pots**, add **Contractors** to Example equipment fund and press **Check plan**. The plan is now fully funded, and the comparison shows CAD 1,500.00 more covered than the baseline receipt. Press **Save plan**, then **Save receipt**.
-7. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see how that work item is paid. Forge panels do not open by themselves in the new Jira work item view.
-
-You need these permissions in the project: browse, create work items, edit work items (to save a receipt) and project administration (to load the example), Use a project whose ordinary work item type accepts Summary and Description on its create screen and has no other required fields. Labels and Due date are optional: FundRoute retries without them if Jira rejects those fields. A new team-managed project where you are the administrator is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.
+The judge steps live in one place, the "Instructions for judges" section of `submission/DEVPOST.md`, so there is only one version to keep right.
 
 ## Keep it running through judging
 

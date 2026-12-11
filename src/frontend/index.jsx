@@ -216,7 +216,7 @@ function Result({ out, siteUrl, canCreate, canEditCosts, followUps, onFollowUp, 
       {out.repairs.length ? (
         <Stack space="space.100">
           <Heading size="small">What would close the gap</Heading>
-          <Text>Each line reruns the allocation with one rule relaxed, for pots that still have money left and costs they cannot pay (the best five are shown). Nothing is changed. A funding rule only changes when the funder agrees to it in writing.</Text>
+          <Text>Each line reruns the allocation with one rule relaxed, for pots that still have money left and costs they cannot pay (the best five are shown). Suggestions never edit the plan. Get the funder's approval before changing a funding rule.</Text>
           <List type="unordered">
             {out.repairs.map((o) => {
               const made = followUps[`${o.key}|${out.fingerprint}`];
@@ -447,7 +447,7 @@ function App() {
     <Stack space="space.300">
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center">
-          <Heading size="large">FundRoute</Heading>
+          <Heading size="medium">Funding check</Heading>
           {dirty ? <Lozenge appearance="moved">unsaved changes</Lozenge> : <Lozenge>saved</Lozenge>}
         </Inline>
         <Text>Can these funding pots pay for these costs, within each pot's rules? If not, which costs are stuck, and why.</Text>
