@@ -37,6 +37,17 @@ On a **project page** in Jira:
 
 On each **work item**, a panel shows the cost lines linked to it and how the latest receipt pays for them, and says if the plan has changed since. To open it, open the work item and click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), then choose **FundRoute funding**. It does not show on its own.
 
+## Screenshots
+
+Taken on a Jira Cloud site on December 10, 2026. All names and amounts are made up.
+
+| | |
+|---|---|
+| ![Result: the totals balance but CAD 1,500.00 cannot be covered](docs/screens/01-result-gap.png) | ![Suggestions to close the gap, with follow-up work items created](docs/screens/02-follow-up-created.png) |
+| The totals balance, yet CAD 1,500.00 cannot be covered. | Each suggestion can become a Jira follow-up. |
+| ![After the funder agrees, every cost can be paid](docs/screens/03-fully-funded.png) | ![The FundRoute funding panel on a work item](docs/screens/04-issue-panel.png) |
+| With one approved change, every cost is paid. | The panel on a work item shows how it is paid. |
+
 ## How it works
 
 The rules form a network: money flows from each pot to the costs it is allowed to pay for, limited by what each pot holds and what each cost needs. FundRoute runs a minimum cost maximum flow on that network in integer cents, so the result is exact and is the largest amount any allocation could cover.

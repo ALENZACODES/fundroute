@@ -1,67 +1,41 @@
 1
-00:00:00,100 --> 00:00:04,865
-FundRoute: a Jira app for programs paid from several restricted
+00:00:00,100 --> 00:00:15,681
+The budget balances, but the rules on each grant can still leave costs
+unpaid.
 
 2
-00:00:04,865 --> 00:00:05,395
-grants.
+00:00:16,885 --> 00:00:29,134
+The totals balance. CAD 1,500.00 still cannot be covered, and here is
+why.
 
 3
-00:00:05,395 --> 00:00:07,966
-All names and amounts are made up.
+00:00:30,338 --> 00:00:37,310
+Costs are tied to work items. Each pot has its own categories and
+dates.
 
 4
-00:00:09,968 --> 00:00:14,388
-The totals balance.
+00:00:38,513 --> 00:00:48,168
+Suggestions never edit the plan. One click makes a Jira follow-up for
+the funder conversation.
 
 5
-00:00:14,388 --> 00:00:22,995
-CAD 1,500.00 still cannot be covered.
-
-6
-00:00:24,996 --> 00:00:34,406
-Each pot is limited to certain costs and dates.
-
-7
-00:00:36,407 --> 00:00:42,313
-Each line reruns the allocation with one rule relaxed.
-
-8
-00:00:42,313 --> 00:00:46,688
-Nothing changes until the funder agrees.
-
-9
-00:00:48,693 --> 00:00:57,569
-The fix becomes a Jira work item for whoever talks to the funder.
-
-10
-00:00:59,572 --> 00:01:05,249
-Every cent, cost by cost, linked to its work item and status.
-
-11
-00:01:07,253 --> 00:01:14,569
-A due date already in Jira can be used as the planned date, on
-
-12
-00:01:14,569 --> 00:01:15,514
-purpose.
-
-13
-00:01:27,613 --> 00:01:33,169
-Allocation follows every rule (6 of 6 checks passed).
-
-14
-00:02:02,534 --> 00:02:06,284
+00:00:49,369 --> 00:00:52,783
 A receipt records the inputs, the result, who saved it and when.
 
-15
-00:02:09,286 --> 00:02:18,754
+6
+00:00:53,985 --> 00:01:04,296
+With the funder's approval: every cost paid, CAD 1,500.00 more than
+the receipt.
+
+7
+00:01:05,305 --> 00:01:10,861
+All 6 implemented checks pass for this result.
+
+8
+00:01:12,068 --> 00:01:21,095
 On each work item: app actions, then FundRoute funding.
 
-16
-00:02:27,173 --> 00:02:30,117
-For program and finance leads who plan in Jira.
-
-17
-00:02:30,117 --> 00:02:33,437
-Limits: CAD, 20 costs, 5 pots, rules typed in by you.
+9
+00:01:21,986 --> 00:01:29,179
+For program and finance leads who plan in Jira. Runs on Forge. Calls
+nothing outside Jira.
