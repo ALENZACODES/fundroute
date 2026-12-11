@@ -438,3 +438,66 @@ test('a save made against the version from before a note or an order change is r
   await h.savePlan({ context: ctx, payload: { plan: flipped } });
   await assert.rejects(h.savePlan({ context: ctx, payload: { plan: noted, baseVersion: afterNote } }), /Someone else changed this plan/);
 });
+
+test('a note-only change is not reported as matching the last receipt', async () => {
+  const { h } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: simplePlan() } });
+  await h.saveReceipt({ context: ctx, payload: {} });
+  let out = await h.run({ context: ctx, payload: {} });
+  assert.equal(out.comparison.current, true);
+  const noted = simplePlan();
+  noted.funds[0].note = 'Rule source: grant letter, section 4';
+  await h.savePlan({ context: ctx, payload: { plan: noted } });
+  out = await h.run({ context: ctx, payload: {} });
+  assert.equal(out.comparison.current, false);
+  assert.equal(out.comparison.calculationMatches, true);
+  assert.equal(out.comparison.diff.funds.length, 1);
+  const view = await h.issueView({ context: issueCtx('FR-1') });
+  assert.equal(view.receipt.current, false);
+});
+
+test('an admin without edit rights cannot reorder cost rows together with a note change', async () => {
+  const { h, jira, data } = fakes();
+  const start = twoCosts();
+  await h.savePlan({ context: ctx, payload: { plan: start } });
+  const before = JSON.stringify(data.get('plan:10000'));
+  jira.perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: false, ADMINISTER_PROJECTS: true };
+  const mixed = twoCosts();
+  mixed.funds[0].note = 'Rule source changed';
+  mixed.costs.reverse();
+  await assert.rejects(h.savePlan({ context: ctx, payload: { plan: mixed } }), /permission to edit work items/);
+  assert.equal(JSON.stringify(data.get('plan:10000')), before);
+  const noteOnly = twoCosts();
+  noteOnly.funds[0].note = 'Rule source changed';
+  await h.savePlan({ context: ctx, payload: { plan: noteOnly } });
+  assert.equal(data.get('plan:10000').funds[0].note, 'Rule source changed');
+});
+
+test('an editor without admin rights cannot reorder funding pots together with a cost change', async () => {
+  const { h, jira } = fakes();
+  const p = twoCosts();
+  p.funds.push({ id: 'f2', name: 'Other grant', categories: ['Staff'], start: '2027-01-01', end: '2027-12-31', available: '500' });
+  await h.savePlan({ context: ctx, payload: { plan: p } });
+  jira.perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: true, ADMINISTER_PROJECTS: false };
+  const mixed = structuredClone(p);
+  mixed.funds.reverse();
+  mixed.costs[0].amount = '1300';
+  await assert.rejects(h.savePlan({ context: ctx, payload: { plan: mixed } }), /Only a project administrator/);
+});
+
+test('two requests that find the same abandoned follow-up claim make one work item', async () => {
+  const { h, created, data } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: shortPlan() } });
+  const out = await h.run({ context: ctx, payload: {} });
+  const repairKey = out.repairs.find((r) => r.kind === 'cost date').key;
+  const { createHash } = await import('node:crypto');
+  const memoKey = `${repairKey}|${out.fingerprint}`;
+  const claimKey = `fuclaim:10000:${createHash('sha256').update(memoKey).digest('hex').slice(0, 24)}`;
+  data.set(claimKey, { claim: 'abandoned', claimedAt: '2026-11-01T00:00:00.000Z' });
+  const results = await Promise.allSettled([
+    h.createFollowUp({ context: ctx, payload: { repairKey } }),
+    h.createFollowUp({ context: ctx, payload: { repairKey } }),
+  ]);
+  assert.equal(created.length, 1);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+});

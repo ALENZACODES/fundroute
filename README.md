@@ -102,7 +102,7 @@ npm test
 npm run demo
 ```
 
-You should see `tests 112` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
+You should see `tests 116` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
 
 ```
 == Made up example, as loaded
@@ -124,7 +124,7 @@ Judges: install FundRoute with the installation link on the Devpost entry, then 
 
 ## Tests
 
-`npm test` runs 112 tests with Node's built in test runner:
+`npm test` runs 116 tests with Node's built in test runner:
 
 - money parsing and formatting in cents, date checks, and validation of every field;
 - allocation cases: fully funded, the balanced but short case, a cost no pot may pay for, date window edges, splitting a cost to the cent, a case a first come, first served approach gets wrong, two separate shortages, tie break rules, and the full size of 5 pots and 20 costs;
@@ -137,7 +137,7 @@ Judges: install FundRoute with the installation link on the Devpost entry, then 
 
 ## Limits of this version
 
-- Saving checks the version you saw. The server refuses a receipt unless it is sent the version of the result you checked and the saved plan still matches it, and it checks again just before writing. A plan save needs the version you opened (it covers every saved field, including the funding rule notes and the order of the rows) and is refused if someone else changed the plan after that. Changing any stored field, including a rule note or the row order, needs the same permission as the matching edit. The page marks a result as out of date after any edit and turns off follow-ups until you check again. New follow-up requests use a create-if-absent claim (`FAIL_IF_EXISTS`), so two requests at the same moment cannot both claim a suggestion; a claim left by an interrupted request is taken over after 30 seconds, and that recovery is not atomic and can create a duplicate. Plan saves check the version before writing but do not read it back. Receipt list updates write, read back and retry. Neither is atomic, so two saves in the very same instant can still leave only the later one.
+- Saving checks the version you saw. The server refuses a receipt unless it is sent the version of the result you checked and the saved plan still matches it, and it checks again just before writing. A plan save needs the version you opened (it covers every saved field, including the funding rule notes and the order of the rows) and is refused if someone else changed the plan after that. Changing any stored field, including a rule note or the row order, needs the same permission as the matching edit. The page marks a result as out of date after any edit and turns off follow-ups until you check again. New follow-up requests use a create-if-absent claim (`FAIL_IF_EXISTS`), so two requests at the same moment cannot both claim a suggestion; a claim left by an interrupted request is taken over after 30 seconds. A takeover needs its own create-if-absent write for that exact old claim, so two requests that find the same old claim at the same moment cannot both go on. If the interrupted request is only slow and finishes later, it can still leave a second work item. Plan saves check the version before writing but do not read it back. Receipt list updates write, read back and retry. Neither is atomic, so two saves in the very same instant can still leave only the later one.
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
 - The app was deployed to Forge production and installed on two Jira Cloud sites, on December 10 and December 11, 2026. Checked by hand on the first site: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. The contractor comparison after the funder agrees was also run there and is shown in the demo video. On the second site, on December 11, 2026, Load example, the CAD 1,500.00 uncovered result, a follow-up work item, a saved receipt and the work item panel all passed. The same Atlassian account did that install, so an install by another account, other project types, and issue level security remain untested. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.

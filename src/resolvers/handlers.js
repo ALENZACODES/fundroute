@@ -106,8 +106,9 @@ async function compute(jira, projectKey, plan, latest) {
     ? {
         receiptId: latest.id,
         savedAt: latest.savedAt,
-        current: latest.fingerprint === fp,
-        diff: diffPlans(latest.plan, clean),
+        current: latest.fingerprint === fp && revision(normalizePlan(latest.plan).plan) === revision(clean),
+        calculationMatches: latest.fingerprint === fp,
+        diff: diffPlans(normalizePlan(latest.plan).plan, clean),
         delta: resultDelta(latest.summary, summary(result)),
       }
     : null;
@@ -194,11 +195,16 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         throw new UserError('Someone else changed this plan after you opened it. Reload the page to see their version, then make your change again.');
       }
       const d = diffPlans(normalizePlan(before).plan, plan);
-      // Anything else that differs from the saved document (for example the order of the rows) also
-      // needs permission to edit, so a Browse-only person cannot change any stored field.
-      const reordered = !d.changed && revision(plan) !== beforeVersion;
-      if (d.funds.length && !perms.ADMINISTER_PROJECTS) throw new UserError('Only a project administrator can change funding pots.');
-      if ((d.costs.length || reordered) && !perms.EDIT_ISSUES) throw new UserError('You need permission to edit work items to change cost lines.');
+      // A change in the order of a section's rows counts as a change to that section, even when it is
+      // combined with other edits. Funding pots, including their order, need project administration;
+      // cost lines, including their order, need permission to edit work items.
+      const beforeNorm = normalizePlan(before).plan;
+      const ids = (rows) => JSON.stringify(rows.map((x) => x.id));
+      const fundsMoved = ids(beforeNorm.funds) !== ids(plan.funds);
+      const costsMoved = ids(beforeNorm.costs) !== ids(plan.costs);
+      const reordered = (fundsMoved || costsMoved) && !d.changed;
+      if ((d.funds.length || fundsMoved) && !perms.ADMINISTER_PROJECTS) throw new UserError('Only a project administrator can change funding pots.');
+      if ((d.costs.length || costsMoved) && !perms.EDIT_ISSUES) throw new UserError('You need permission to edit work items to change cost lines.');
       await store.set(planKey(project.id), plan);
       return { plan, changed: d.changed || reordered, planVersion: revision(plan) };
     },
@@ -320,9 +326,25 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
           throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
         }
         // An old claim whose request never finished, or a work item that has since been deleted.
-        await store.set(claimKey, mine);
-        if ((await store.get(claimKey))?.claim !== claim) {
+        // Taking it over needs a create-if-absent write for this exact old claim, so of several
+        // requests that find the same old claim at the same moment, only one goes on. Takeover
+        // records are kept (one small value per takeover).
+        const staleId = cur ? cur.claim || cur.key || 'unknown' : 'gone';
+        if (!cur && (await store.create(claimKey, mine))) {
+          // The old claim disappeared in between and this request made a new one.
+        } else if (!(await store.create(`${claimKey}:take:${staleId}`, mine))) {
           throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
+        } else {
+          // Look again before replacing: the first request may have finished in the meantime.
+          const latest = await store.get(claimKey);
+          if (latest?.key && (await jira.getIssues([latest.key]))[latest.key]) return { key: latest.key, title: latest.title, reused: true };
+          if (latest && cur && latest.claim !== cur.claim) {
+            throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
+          }
+          await store.set(claimKey, mine);
+          if ((await store.get(claimKey))?.claim !== claim) {
+            throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
+          }
         }
       }
       const text = [
@@ -355,7 +377,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       const plan = normalizePlan(await readPlan(project.id)).plan;
       const latest = await readLatestReceipt(project.id);
       const lines = plan.costs.filter((c) => c.issueKey === issueKey);
-      const current = latest ? latest.fingerprint === fingerprint(plan) : false;
+      const current = latest ? latest.fingerprint === fingerprint(plan) && revision(normalizePlan(latest.plan).plan) === revision(plan) : false;
       const fundName = (id, from) => from.funds.find((f) => f.id === id)?.name || id;
       return {
         issueKey,

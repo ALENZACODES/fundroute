@@ -127,6 +127,7 @@ export function fundRows(out) {
 export function comparisonText(c) {
   if (!c) return 'No receipt saved yet.';
   if (c.current) return `Matches the receipt saved ${friendlyDateTime(c.savedAt)}.`;
+  if (c.calculationMatches) return `Calculation matches the receipt saved ${friendlyDateTime(c.savedAt)}; notes or row order changed. Save a new receipt to record this version.`;
   const n = c.diff.costs.length + c.diff.funds.length;
   return `${n} ${n === 1 ? 'change' : 'changes'} since the receipt saved ${friendlyDateTime(c.savedAt)}. Save a new receipt to record this version.`;
 }
