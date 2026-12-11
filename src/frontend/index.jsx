@@ -406,7 +406,7 @@ function App() {
     setTab(2);
   });
   const save = () => act('save', async () => {
-    await call('savePlan', { plan: fromDraft(draft) });
+    await call('savePlan', { plan: fromDraft(draft), baseVersion: state.planVersion });
     await load();
     setOut(await call('run', {}));
   });
@@ -415,7 +415,7 @@ function App() {
     setFollowUps({ ...followUps, [`${repairKey}|${out.fingerprint}`]: made });
   });
   const receipt = () => act('receipt', async () => {
-    await call('saveReceipt', {});
+    await call('saveReceipt', { reviewedVersion: out?.fingerprint });
     await load();
     setOut(await call('run', {}));
     setTab(3);

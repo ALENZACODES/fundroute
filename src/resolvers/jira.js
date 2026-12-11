@@ -96,6 +96,12 @@ async function createOne(projectKey, typeId, item) {
       body: JSON.stringify({ fields }),
     });
     if (res.ok) return (await res.json()).key;
+    if (res.status === 401) {
+      const err = new Error('Creating a work item needs sign in');
+      err.status = 401;
+      throw err;
+    }
+    if (res.status === 403) throw new UserError('Jira did not let you create a work item here. Ask a project administrator for the Create work items permission.');
     const body = await res.json().catch(() => ({}));
     if (res.status === 400 && body?.errors?.labels && item.label && !dropped.has('labels')) {
       dropped.add('labels');

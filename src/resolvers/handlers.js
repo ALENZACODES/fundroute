@@ -19,6 +19,7 @@ import {
   resultDelta,
   verifyAllocation,
 } from '../engine/index.js';
+import { randomBytes } from 'node:crypto';
 import { fingerprint } from '../engine/fingerprint.js';
 
 import { UserError } from './errors.js';
@@ -123,14 +124,29 @@ async function compute(jira, projectKey, plan, latest) {
   };
 }
 
-export function makeHandlers({ store, jira, now = () => new Date().toISOString() }) {
+const FOLLOW_UP_CLAIM_MS = 30000;
+
+export function makeHandlers({ store, jira, now = () => new Date().toISOString(), newId = () => randomBytes(6).toString('hex') }) {
+  // Forge storage has no compare and swap, so shared lists are written, read back, and merged again
+  // if another request replaced them in between. This narrows the window to almost nothing.
+  async function updateList(key, id, build) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const current = (await store.get(key)) || [];
+      await store.set(key, build(current.filter((r) => r.id !== id)));
+      const after = (await store.get(key)) || [];
+      if (after.some((r) => r.id === id)) return after;
+    }
+    throw new UserError('Another change was saving at the same moment. Try again.');
+  }
   // Only return follow-up links for work items this person can open now.
   async function visibleFollowUps(projectId) {
     const memo = (await store.get(followUpsKey(projectId))) || {};
     const entries = Object.entries(memo);
     if (!entries.length) return {};
-    const live = await jira.getIssues([...new Set(entries.map(([, v]) => v.key))]);
-    return Object.fromEntries(entries.filter(([, v]) => live[v.key]));
+    const made = entries.filter(([, v]) => v.key);
+    if (!made.length) return {};
+    const live = await jira.getIssues([...new Set(made.map(([, v]) => v.key))]);
+    return Object.fromEntries(made.filter(([, v]) => live[v.key]));
   }
   async function readPlan(projectId) {
     return (await store.get(planKey(projectId))) || emptyPlan();
@@ -157,6 +173,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         canEditCosts: Boolean(perms.EDIT_ISSUES),
         canEditFunds: Boolean(perms.ADMINISTER_PROJECTS),
         canCreateItems: Boolean(perms.CREATE_ISSUES),
+        planVersion: fingerprint(normalizePlan(plan).plan),
         receipts,
         followUps: await visibleFollowUps(project.id),
       };
@@ -170,11 +187,15 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       const { plan, errors } = normalizePlan(payload?.plan);
       if (errors.length) throw new UserError('Fix the highlighted fields before saving.', errors);
       const before = await readPlan(project.id);
+      const beforeVersion = fingerprint(normalizePlan(before).plan);
+      if (payload?.baseVersion && payload.baseVersion !== beforeVersion) {
+        throw new UserError('Someone else changed this plan after you opened it. Reload the page to see their version, then make your change again.');
+      }
       const d = diffPlans(normalizePlan(before).plan, plan);
       if (d.funds.length && !perms.ADMINISTER_PROJECTS) throw new UserError('Only a project administrator can change funding pots.');
       if (d.costs.length && !perms.EDIT_ISSUES) throw new UserError('You need permission to edit work items to change cost lines.');
       await store.set(planKey(project.id), plan);
-      return { plan, changed: d.changed };
+      return { plan, changed: d.changed, planVersion: fingerprint(plan) };
     },
 
     // Runs the allocation on the plan sent from the page (a draft) without saving anything.
@@ -190,11 +211,13 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
     async saveReceipt({ context, payload }) {
       const project = projectFrom(context);
       await requirePermission(jira, project.key, 'EDIT_ISSUES', 'You need permission to edit work items to save a receipt.');
-      const index = await readReceipts(project.id);
       const out = await compute(jira, project.key, await readPlan(project.id), await readLatestReceipt(project.id));
       if (out.state !== 'ok') throw new UserError('The saved plan cannot be run yet. Fix the inputs first.', out.errors || out.problems);
+      if (payload?.reviewedVersion && payload.reviewedVersion !== out.fingerprint) {
+        throw new UserError('The saved plan has changed since you checked it, so no receipt was saved. Check the plan again, then save the receipt.');
+      }
       const receipt = {
-        id: `r${Date.parse(now())}`,
+        id: `r${Date.parse(now())}-${newId()}`,
         savedAt: now(),
         savedBy: context.accountId || null,
         note: String(payload?.note ?? '').trim().slice(0, 200),
@@ -206,9 +229,9 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       };
       await store.set(receiptKey(project.id, receipt.id), receipt);
       const short = { id: receipt.id, savedAt: receipt.savedAt, savedBy: receipt.savedBy, fingerprint: receipt.fingerprint, summary: receipt.summary };
-      const kept = [short, ...index].slice(0, MAX_RECEIPTS);
-      await store.set(receiptsKey(project.id), kept);
-      for (const old of index.filter((r) => !kept.some((k) => k.id === r.id))) await store.delete(receiptKey(project.id, old.id));
+      const before = await readReceipts(project.id);
+      const after = await updateList(receiptsKey(project.id), receipt.id, (rest) => [short, ...rest].slice(0, MAX_RECEIPTS));
+      for (const old of before.filter((r) => !after.some((k) => k.id === r.id))) await store.delete(receiptKey(project.id, old.id));
       return { receipt: short };
     },
 
@@ -269,8 +292,19 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       if (!repair) throw new UserError('That suggestion no longer applies to this plan. Check the plan again.');
       const memoKey = `${repair.key}|${out.fingerprint}`;
       const memo = (await store.get(followUpsKey(project.id))) || {};
-      if (memo[memoKey] && (await jira.getIssues([memo[memoKey].key]))[memo[memoKey].key]) {
-        return { key: memo[memoKey].key, title: memo[memoKey].title, reused: true };
+      const existing = memo[memoKey];
+      if (existing?.key && (await jira.getIssues([existing.key]))[existing.key]) {
+        return { key: existing.key, title: existing.title, reused: true };
+      }
+      // Claim this suggestion before creating, so two clicks at once make one work item.
+      const claim = newId();
+      if (existing && !existing.key && Date.parse(now()) - Date.parse(existing.claimedAt) < FOLLOW_UP_CLAIM_MS) {
+        throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
+      }
+      await store.set(followUpsKey(project.id), { ...memo, [memoKey]: { claim, claimedAt: now() } });
+      const claimed = ((await store.get(followUpsKey(project.id))) || {})[memoKey];
+      if (claimed?.claim !== claim) {
+        throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
       }
       const text = [
         ...out.result.groups.map((g) => g.sentence),
@@ -279,9 +313,13 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         `Made from a FundRoute check run on ${friendlyDate(now().slice(0, 10))}.`,
       ].join(' ');
       const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]);
-      if (created.error) throw created.error;
+      if (created.error) {
+        const latest = (await store.get(followUpsKey(project.id))) || {};
+        if (latest[memoKey]?.claim === claim) { delete latest[memoKey]; await store.set(followUpsKey(project.id), latest); }
+        throw created.error;
+      }
       const key = created.keys[0];
-      const next = { ...memo };
+      const next = { ...((await store.get(followUpsKey(project.id))) || memo) };
       delete next[memoKey];
       next[memoKey] = { key, title: repair.title };
       const entries = Object.entries(next).slice(-MAX_FOLLOW_UPS);

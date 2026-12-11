@@ -314,3 +314,56 @@ test('getState leaves out follow-up links to work items the person cannot open',
   const s = await h.getState({ context: ctx });
   assert.equal(s.followUps[`${repair.key}|${out.fingerprint}`], undefined);
 });
+
+test('a receipt is refused when the saved plan changed after the result was reviewed', async () => {
+  const { h } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: simplePlan() } });
+  const reviewed = (await h.run({ context: ctx, payload: {} })).fingerprint;
+  await h.savePlan({ context: ctx, payload: { plan: simplePlan('FR-1', '900') } });
+  await assert.rejects(h.saveReceipt({ context: ctx, payload: { reviewedVersion: reviewed } }), /changed since you checked it/);
+  const now = (await h.run({ context: ctx, payload: {} })).fingerprint;
+  const { receipt } = await h.saveReceipt({ context: ctx, payload: { reviewedVersion: now } });
+  assert.equal(receipt.fingerprint, now);
+});
+
+test('two receipts saved at once get different ids and both are kept', async () => {
+  const { h, data } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: simplePlan() } });
+  const [a, b] = await Promise.all([h.saveReceipt({ context: ctx, payload: {} }), h.saveReceipt({ context: ctx, payload: {} })]);
+  assert.notEqual(a.receipt.id, b.receipt.id);
+  assert.equal(data.get('receipts:10000').length, 2);
+});
+
+test('saving a plan that someone else changed after it was opened is refused', async () => {
+  const { h } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: simplePlan() } });
+  const opened = (await h.getState({ context: ctx })).planVersion;
+  await h.savePlan({ context: ctx, payload: { plan: simplePlan('FR-1', '900'), baseVersion: opened } });
+  await assert.rejects(h.savePlan({ context: ctx, payload: { plan: simplePlan('FR-1', '800'), baseVersion: opened } }), /Someone else changed this plan/);
+});
+
+test('two clicks on the same suggestion make one work item', async () => {
+  const { h, created } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: shortPlan() } });
+  const out = await h.run({ context: ctx, payload: {} });
+  const repairKey = out.repairs.find((r) => r.kind === 'cost date').key;
+  const results = await Promise.allSettled([
+    h.createFollowUp({ context: ctx, payload: { repairKey } }),
+    h.createFollowUp({ context: ctx, payload: { repairKey } }),
+  ]);
+  assert.equal(created.length, 1);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length >= 1, true);
+  const again = await h.createFollowUp({ context: ctx, payload: { repairKey } });
+  assert.equal(again.reused, true);
+});
+
+test('a failed create releases the claim and a sign in error reaches Forge', async () => {
+  const { h, jira, created } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: shortPlan() } });
+  const repairKey = (await h.run({ context: ctx, payload: {} })).repairs.find((r) => r.kind === 'cost date').key;
+  jira.createError = Object.assign(new Error('needs sign in'), { status: 401 });
+  await assert.rejects(safe(h.createFollowUp)({ context: ctx, payload: { repairKey } }), (e) => e.status === 401);
+  jira.createError = null;
+  await h.createFollowUp({ context: ctx, payload: { repairKey } });
+  assert.equal(created.length, 1);
+});
