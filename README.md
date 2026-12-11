@@ -39,7 +39,7 @@ On each **work item**, a panel shows the cost lines linked to it and how the lat
 
 ## Demo video
 
-https://youtu.be/QyTlpJxBb5I (1:31, recorded from the app running on a Jira Cloud site).
+https://youtu.be/aItIcT_MTIM (1:42, recorded from the app running on a Jira Cloud site).
 
 ## Screenshots
 
