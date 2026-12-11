@@ -29,7 +29,7 @@ With the funder's approval, every planned cost can be covered: CAD
 
 7
 00:01:14,370 --> 00:01:22,584
-Saving a receipt is refused if the plan changed after you checked it.
+The server checks for changes before saving the receipt.
 
 8
 00:01:28,599 --> 00:01:34,189

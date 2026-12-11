@@ -13,3 +13,11 @@ Searched on December 10, 2026 (the first three queries) and again later the same
 | cost allocation | Financial Manager - Jira Project Cost Tracking by Tempo; Cost Tracker; WorklogPRO; Budgety for Jira; Time & Cost Tracker for Jira; Worklog360; Team Allocation Visibility; License Cost Optimizer; Earned Value (EVM) & Project Cost Tracking by Aneto; Budgeting and Cost Tracking by Zen | Closest again, with the budget results. These track cost, time, CAPEX and OPEX against budgets. None of the listing summaries mentions category or date eligibility rules for several funding sources. |
 
 What remains uncertain: a listing summary is short, so one of these apps may do more than it says, and an app outside the first ten results may do this. FundRoute does not claim that no such app exists.
+
+## Other kinds of tool a finance team may already use
+
+These are general comparisons by kind of tool, not a review of particular products.
+
+- **Fund accounting software** is generally used to keep the books by fund and to record spending after it happens. FundRoute works earlier, on the plan: it checks whether the planned costs can be covered within each pot's rules, inside the Jira project where the work is planned.
+- **Grant management software** is generally used to manage applications, awards and reporting to funders. FundRoute does not manage grants. It answers one planning question: which planned costs the restricted pots on hand can pay for, and why not.
+- **A spreadsheet with a solver** can find an allocation if someone builds the model and the rules by hand. FundRoute does the same kind of calculation inside Jira, ties costs to work items, explains a shortfall in plain sentences, and turns a suggested change into a Jira follow-up work item.

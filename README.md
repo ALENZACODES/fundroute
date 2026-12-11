@@ -1,5 +1,7 @@
 # FundRoute
 
+For judges: [JUDGES.md](JUDGES.md).
+
 A Jira app, built on Atlassian Forge, that checks whether a project's restricted funding can actually pay for its planned costs. When it cannot, FundRoute names the costs that are stuck, the pots that are allowed to pay for them, and the exact amount that no allocation could cover, even when the totals balance.
 
 Category: Apps for Business Teams (finance and program operations).
@@ -39,7 +41,7 @@ On each **work item**, a panel shows the cost lines linked to it and how the lat
 
 ## Demo video
 
-https://youtu.be/dWB2x7a6LMQ (1:53, recorded from the app running on a Jira Cloud site).
+https://youtu.be/Rat0rx2vMKE (1:54, recorded from the app running on a Jira Cloud site).
 
 ## Screenshots
 
@@ -51,6 +53,13 @@ Taken on a Jira Cloud site on December 10, 2026. All names and amounts are made 
 | The totals balance, yet CAD 1,500.00 cannot be covered. | Each suggestion can become a Jira follow-up. |
 | ![After the funder agrees, every planned cost can be covered](docs/screens/03-fully-funded.png) | ![The FundRoute funding panel on a work item](docs/screens/04-issue-panel.png) |
 | In this made up example, adding Contractors makes every planned cost coverable. | The panel on a work item shows how it is covered. |
+
+On the second Jira Cloud site, December 11, 2026:
+
+| | |
+|---|---|
+| ![Result on the second site: CAD 1,500.00 cannot be covered](docs/screens/05-second-site-result.png) | ![A saved receipt on the second site](docs/screens/06-second-site-receipt.png) |
+| Load example on the second site gives the same CAD 1,500.00 uncovered result. | A receipt saved on the second site. |
 
 ## How it works
 
@@ -109,6 +118,8 @@ npm run check        # bundles both UI Kit pages and the backend with the Forge 
 
 ## Install it on a Jira site
 
+Installed on two Jira Cloud sites (production environment, December 10 and December 11, 2026).
+
 Judges: install FundRoute with the installation link on the Devpost entry, then follow "Instructions for judges" in [submission/DEVPOST.md](submission/DEVPOST.md). To make your own separate copy of the app, follow [DEPLOY.md](DEPLOY.md); `forge register` registers that separate app.
 
 ## Tests
@@ -121,18 +132,26 @@ Judges: install FundRoute with the installation link on the Devpost entry, then 
 - the checker catching tampered results;
 - the what if suggestions, the plan comparison and the input fingerprint;
 - the server handlers with fake storage and a fake Jira: permissions, incomplete inputs, receipts (one storage value each, no work item titles), the example loader (including Jira search lagging, a plan that must not be replaced without a second click, and keys saved if a later create fails), follow-up work items (including that they come back in getState), due date notes, the search and permission routes, and the work item panel;
-- the page code of both UI Kit pages rendered against stand ins for `@forge/react` and `@forge/bridge`, clicking through opening on the Result tab, loading the example, using a work item due date as the planned date, changing a rule, checking the draft, saving, saving a receipt, a refused receipt, and creating a follow-up. Every stand in component must exist in the real `@forge/react`, and every prop the pages pass must be listed in the installed `@atlaskit/forge-react-types`. The stand ins are not the real renderer. On December 10, 2026 the production app was checked by hand on one developer Jira site: the project page, Load example, Result tab, shortfall explanation, suggestions, follow-up creation, allocation, Use due date, the six checks, receipt saving, the contractor comparison and the work item panel. Installation by another account, other project types and issue level security remain untested;
+- the page code of both UI Kit pages rendered against stand ins for `@forge/react` and `@forge/bridge`, clicking through opening on the Result tab, loading the example, using a work item due date as the planned date, changing a rule, checking the draft, saving, saving a receipt, a refused receipt, and creating a follow-up. Every stand in component must exist in the real `@forge/react`, and every prop the pages pass must be listed in the installed `@atlaskit/forge-react-types`. The stand ins are not the real renderer. The production app was checked by hand on two Jira Cloud sites. On December 10, 2026, on the first site: the project page, Load example, Result tab, shortfall explanation, suggestions, follow-up creation, allocation, Use due date, the six checks, receipt saving, the contractor comparison and the work item panel. On December 11, 2026, on the second site: Load example, the CAD 1,500.00 uncovered result, a follow-up work item, a saved receipt and the work item panel. The same Atlassian account did that install, so an install by another account, other project types and issue level security remain untested;
 - the manifest, checked with the Forge manifest validator and linter.
 
 ## Limits of this version
 
 - Saving checks the version you saw. The server refuses a receipt unless it is sent the version of the result you checked and the saved plan still matches it, and it checks again just before writing. A plan save needs the version you opened and is refused if someone else changed the plan after that. New follow-up requests use a create-if-absent claim (`FAIL_IF_EXISTS`), so two requests at the same moment cannot both claim a suggestion; a claim left by an interrupted request is taken over after 30 seconds, and that recovery is not atomic and can create a duplicate. Plan saves check the version before writing but do not read it back. Receipt list updates write, read back and retry. Neither is atomic, so two saves in the very same instant can still leave only the later one.
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
-- The app was deployed to Forge production and installed on a developer Jira site on December 10, 2026. Checked there by hand: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. The contractor comparison after the funder agrees was also run there and is shown in the demo video. Not yet done: an install by a second account on another site, other project types, and issue level security. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
+- The app was deployed to Forge production and installed on two Jira Cloud sites, on December 10 and December 11, 2026. Checked by hand on the first site: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. The contractor comparison after the funder agrees was also run there and is shown in the demo video. On the second site, on December 11, 2026, Load example, the CAD 1,500.00 uncovered result, a follow-up work item, a saved receipt and the work item panel all passed. The same Atlassian account did that install, so an install by another account, other project types, and issue level security remain untested. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.
 - The rules are what the user types in. FundRoute does not read funding agreements.
 - A receipt is a dated record of a calculation, not a commitment of money.
 - The example is made up and labelled as such everywhere it appears.
+
+## A second plan to try
+
+Use a second new project for this, because FundRoute keeps one plan per project. Besides the kitchen example, this small plan checks that the answer follows the rules and is not fixed. Make two work items, then two costs (Staff CAD 100 and Equipment CAD 100) and two pots with CAD 100 left each: a staff only pot, and a flexible pot allowed to pay for Staff and Equipment, both open for the dates of the costs. The check pays everything (CAD 200 covered), because the staff only pot pays the staff cost and the flexible pot pays the equipment cost. Now remove Equipment from the flexible pot: the totals still balance at CAD 200, but CAD 100 cannot be covered. The engine gives exactly these two answers when run on this plan.
+
+## Who can see what
+
+Anyone who can browse the project can open FundRoute and see its plan, cost labels, amounts and receipts. The app checks that you can browse the project before it shows anything, and it checks each linked work item with your own Jira permissions, but the plan and receipts themselves are stored per project in Forge storage and do not hide a cost line from someone who cannot see the work item it points to. Saving a receipt needs permission to edit work items, making a follow up needs permission to create work items, and loading the example needs project administration. Storage writes are not locked, so two people saving at the very same moment can overwrite each other; the last write wins.
 
 ## Licence
 
@@ -142,10 +161,3 @@ MIT. See [LICENSE](LICENSE).
 
 See [PRIVACY.md](PRIVACY.md) for what FundRoute stores and where.
 
-## A second plan to try
-
-Use a second new project for this, because FundRoute keeps one plan per project. Besides the kitchen example, this small plan checks that the answer follows the rules and is not fixed. Make two work items, then two costs (Staff CAD 100 and Equipment CAD 100) and two pots with CAD 100 left each: a staff only pot, and a flexible pot allowed to pay for Staff and Equipment, both open for the dates of the costs. The check pays everything (CAD 200 covered), because the staff only pot pays the staff cost and the flexible pot pays the equipment cost. Now remove Equipment from the flexible pot: the totals still balance at CAD 200, but CAD 100 cannot be covered. The engine gives exactly these two answers when run on this plan.
-
-## Who can see what
-
-Anyone who can browse the project can open FundRoute and see its plan, cost labels, amounts and receipts. The app checks that you can browse the project before it shows anything, and it checks each linked work item with your own Jira permissions, but the plan and receipts themselves are stored per project in Forge storage and do not hide a cost line from someone who cannot see the work item it points to. Saving a receipt needs permission to edit work items, making a follow up needs permission to create work items, and loading the example needs project administration. Storage writes are not locked, so two people saving at the very same moment can overwrite each other; the last write wins.

@@ -1,6 +1,6 @@
 # FundRoute demo video script
 
-Length: 1:53. Voiceover is read as written below. Captions are in captions.srt.
+Length: 1:54. Voiceover is read as written below. Captions are in captions.srt.
 
 | Time | Shot | On screen caption |
 |---|---|---|
@@ -10,7 +10,7 @@ Length: 1:53. Voiceover is read as written below. Captions are in captions.srt.
 | 0:39 | gap | Suggestions never edit the plan. One click makes a Jira follow-up for the funder conversation. |
 | 0:50 | receipt | A receipt records the inputs, the result, who saved it and when. |
 | 1:01 | funded | With the funder's approval, every planned cost can be covered: CAD 1,500.00 more than the receipt. |
-| 1:14 | savechanged | Saving a receipt is refused if the plan changed after you checked it. |
+| 1:14 | savechanged | The server checks for changes before saving the receipt. |
 | 1:28 | checks | All 6 implemented checks pass for this result. |
 | 1:34 | panel | On each work item: app actions, then FundRoute funding. |
 | 1:46 | end | Runs on Forge. Plans and receipts stay in your Jira site's Forge storage. |
@@ -29,7 +29,7 @@ Length: 1:53. Voiceover is read as written below. Captions are in captions.srt.
 
 **1:01, funded.** Say the funder lets the equipment fund pay for contractors. Add the category and check again. Every planned cost can now be covered under the entered rules, and the comparison shows fifteen hundred dollars more covered than the receipt.
 
-**1:14, savechanged.** Now save the changed plan, then save a second receipt. The app compares the checked plan's fingerprint with the saved plan, and refuses the receipt if they differ.
+**1:14, savechanged.** Now save the changed plan, then save a second receipt. The server checks that the saved inputs still match the plan you reviewed before it records the receipt.
 
 **1:28, checks.** A separate checker rereads every rule and adds up the cents on its own. All six checks pass.
 
