@@ -37,6 +37,10 @@ On a **project page** in Jira:
 
 On each **work item**, a panel shows the cost lines linked to it and how the latest receipt pays for them, and says if the plan has changed since. To open it, open the work item and click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), then choose **FundRoute funding**. It does not show on its own.
 
+## Demo video
+
+https://youtu.be/QyTlpJxBb5I (1:31, recorded from the app running on a Jira Cloud site).
+
 ## Screenshots
 
 Taken on a Jira Cloud site on December 10, 2026. All names and amounts are made up.
