@@ -148,3 +148,26 @@ test('a pot left idle is explained in one sentence', () => {
   const g = allocate(p).groups[0];
   assert.equal(g.idleFunds[0].sentence, 'Example equipment fund still has CAD 1,500.00 left, but it may only pay for Equipment and Supplies costs, and none of these costs is in those categories.');
 });
+
+test('the answer does not depend on the order of the rows', () => {
+  const funds = [fund('a', ['Staff', 'Supplies'], 1500), fund('b', ['Staff'], 1500), fund('c', ['Supplies'], 700)];
+  const costs = [cost('w', 'Staff', 1800), cost('s', 'Supplies', 1200), cost('x', 'Staff', 600), cost('y', 'Staff', 600)];
+  const flat = (r) => r.allocations.map((a) => `${a.fundId}>${a.costId}:${a.cents}`).sort();
+  const covered = (r) => Object.fromEntries(r.perCost.map((x) => [x.costId, x.allocatedCents]));
+  const baseR = allocate(plan(funds, costs));
+  for (const [f, c] of [[[...funds].reverse(), costs], [funds, [...costs].reverse()], [[funds[1], funds[2], funds[0]], [costs[2], costs[3], costs[0], costs[1]]]]) {
+    const r = allocate(plan(f, c));
+    assert.deepEqual(covered(r), covered(baseR));
+    assert.deepEqual(flat(r), flat(baseR));
+    assert.deepEqual(r.groups.map((g) => [...g.costIds].sort()), baseR.groups.map((g) => [...g.costIds].sort()));
+  }
+});
+
+test('equal costs competing for one pot: the lower id is paid first, whatever the row order', () => {
+  const funds = [fund('p', ['Staff'], 1000)];
+  const one = allocate(plan(funds, [cost('b', 'Staff', 1000), cost('a', 'Staff', 1000)]));
+  const two = allocate(plan(funds, [cost('a', 'Staff', 1000), cost('b', 'Staff', 1000)]));
+  const covered = (r) => r.perCost.filter((x) => x.allocatedCents > 0).map((x) => x.costId);
+  assert.deepEqual(covered(one), covered(two));
+  assert.deepEqual(one.perCost.map((x) => x.costId), ['b', 'a'], 'results stay in row order');
+});

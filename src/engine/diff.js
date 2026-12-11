@@ -2,7 +2,7 @@ import { friendlyDate } from './dates.js';
 import { formatCents } from './money.js';
 
 const COST_FIELDS = ['label', 'issueKey', 'category', 'date', 'amountCents'];
-const FUND_FIELDS = ['name', 'categories', 'start', 'end', 'availableCents'];
+const FUND_FIELDS = ['name', 'categories', 'start', 'end', 'availableCents', 'note'];
 
 function show(field, v) {
   if (field.endsWith('Cents')) return formatCents(v);

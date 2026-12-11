@@ -20,7 +20,7 @@ import {
   verifyAllocation,
 } from '../engine/index.js';
 import { createHash, randomBytes } from 'node:crypto';
-import { fingerprint } from '../engine/fingerprint.js';
+import { fingerprint, revision } from '../engine/fingerprint.js';
 
 import { UserError } from './errors.js';
 
@@ -175,7 +175,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         canEditCosts: Boolean(perms.EDIT_ISSUES),
         canEditFunds: Boolean(perms.ADMINISTER_PROJECTS),
         canCreateItems: Boolean(perms.CREATE_ISSUES),
-        planVersion: fingerprint(normalizePlan(plan).plan),
+        planVersion: revision(normalizePlan(plan).plan),
         receipts,
         followUps: await visibleFollowUps(project.id),
       };
@@ -189,15 +189,18 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       const { plan, errors } = normalizePlan(payload?.plan);
       if (errors.length) throw new UserError('Fix the highlighted fields before saving.', errors);
       const before = await readPlan(project.id);
-      const beforeVersion = fingerprint(normalizePlan(before).plan);
+      const beforeVersion = revision(normalizePlan(before).plan);
       if (!payload?.baseVersion || payload.baseVersion !== beforeVersion) {
         throw new UserError('Someone else changed this plan after you opened it. Reload the page to see their version, then make your change again.');
       }
       const d = diffPlans(normalizePlan(before).plan, plan);
+      // Anything else that differs from the saved document (for example the order of the rows) also
+      // needs permission to edit, so a Browse-only person cannot change any stored field.
+      const reordered = !d.changed && revision(plan) !== beforeVersion;
       if (d.funds.length && !perms.ADMINISTER_PROJECTS) throw new UserError('Only a project administrator can change funding pots.');
-      if (d.costs.length && !perms.EDIT_ISSUES) throw new UserError('You need permission to edit work items to change cost lines.');
+      if ((d.costs.length || reordered) && !perms.EDIT_ISSUES) throw new UserError('You need permission to edit work items to change cost lines.');
       await store.set(planKey(project.id), plan);
-      return { plan, changed: d.changed, planVersion: fingerprint(plan) };
+      return { plan, changed: d.changed || reordered, planVersion: revision(plan) };
     },
 
     // Runs the allocation on the plan sent from the page (a draft) without saving anything.

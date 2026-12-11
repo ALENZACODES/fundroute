@@ -180,17 +180,25 @@ function IssueLink({ siteUrl, issueKey }) {
   return <Link href={`${siteUrl || ''}/browse/${issueKey}`}>{issueKey}</Link>;
 }
 
-function Result({ out, siteUrl, canCreate, canEditCosts, followUps, onFollowUp, onUseDueDate, busy }) {
+function Result({ out, stale, siteUrl, canCreate, canEditCosts, followUps, onFollowUp, onUseDueDate, busy }) {
   const [costId, setCostId] = useState(null);
   if (!out) return <Text>Press Check plan to see whether the funding rules can cover every cost.</Text>;
   const h = headline(out);
+  const banner = stale ? (
+    <SectionMessage appearance="warning" title="This result is out of date">
+      <Text>You changed the plan after this check. Press Check plan to see the result for the current edits. Follow-ups and Use due date are off until you do.</Text>
+    </SectionMessage>
+  ) : null;
   if (out.state !== 'ok') {
     return (
+      <Stack space="space.200">
+      {banner}
       <SectionMessage appearance={h.appearance} title={h.title}>
         <Text>{h.text}</Text>
         {out.state === 'invalid' ? <List type="unordered">{out.errors.map((e, i) => <ListItem key={i}><Text>{`${e.where}: ${e.message}`}</Text></ListItem>)}</List> : null}
         {out.state === 'incomplete' ? <List type="unordered">{out.problems.map((p) => <ListItem key={p.issueKey}><Text>{p.text}</Text></ListItem>)}</List> : null}
       </SectionMessage>
+      </Stack>
     );
   }
   const rows = allocationRows(out);
@@ -200,6 +208,7 @@ function Result({ out, siteUrl, canCreate, canEditCosts, followUps, onFollowUp, 
   const fundName = new Map(out.plan.funds.map((f) => [f.id, f.name]));
   return (
     <Stack space="space.300">
+      {banner}
       <SectionMessage appearance={h.appearance} title={h.title}>
         <Text>{h.text}</Text>
       </SectionMessage>
@@ -231,7 +240,7 @@ function Result({ out, siteUrl, canCreate, canEditCosts, followUps, onFollowUp, 
                       </Inline>
                     ) : canCreate ? (
                       <Box xcss={narrow}>
-                        <Button appearance="subtle" isDisabled={Boolean(busy)} onClick={() => onFollowUp(o.key)}>Create follow-up work item</Button>
+                        <Button appearance="subtle" isDisabled={Boolean(busy) || Boolean(stale)} onClick={() => onFollowUp(o.key)}>Create follow-up work item</Button>
                       </Box>
                     ) : null}
                   </Stack>
@@ -256,7 +265,7 @@ function Result({ out, siteUrl, canCreate, canEditCosts, followUps, onFollowUp, 
                 <Stack space="space.0">
                   <Text>{x.date}</Text>
                   <Text size="small">{x.dueNote}</Text>
-                  {canEditCosts && onUseDueDate ? <Button appearance="subtle" isDisabled={Boolean(busy)} onClick={() => onUseDueDate(x.costId, x.dueDate)}>Use due date</Button> : null}
+                  {canEditCosts && onUseDueDate ? <Button appearance="subtle" isDisabled={Boolean(busy) || Boolean(stale)} onClick={() => onUseDueDate(x.costId, x.dueDate)}>Use due date</Button> : null}
                 </Stack>
               ) : x.date },
               { key: 'a', content: x.amount },
@@ -350,6 +359,8 @@ function App() {
   const [state, setState] = useState(null);
   const [draft, setDraft] = useState(null);
   const [out, setOut] = useState(null);
+  // The draft (as JSON) that the shown result was computed from. If the draft differs, the result is out of date.
+  const [outKey, setOutKey] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState(null);
   const [tab, setTab] = useState(0);
@@ -371,6 +382,7 @@ function App() {
       .then(async (s) => {
         if (s.plan.costs.length && s.plan.funds.length) {
           setOut(await call('run', {}));
+          setOutKey(JSON.stringify(toDraft(s.plan)));
           if (!pickedTab.current) setTab(2);
         }
       })
@@ -385,7 +397,10 @@ function App() {
     } catch (e) {
       setError(e.message);
       const shown = outFromError(e.details);
-      if (shown) setOut(shown);
+      if (shown) {
+        setOut(shown);
+        setOutKey(JSON.stringify(draft));
+      }
     } finally {
       setBusy('');
     }
@@ -396,6 +411,7 @@ function App() {
 
   const saved = toDraft(state.plan);
   const dirty = !sameDraft(draft, saved);
+  const stale = Boolean(out) && outKey !== JSON.stringify(draft);
   const errors = out?.state === 'invalid' ? out.errors : [];
   const siteUrl = context?.siteUrl;
   const empty = !state.plan.costs.length && !state.plan.funds.length;
@@ -403,12 +419,24 @@ function App() {
   const check = () => act('check', async () => {
     const res = await call('run', { plan: fromDraft(draft) });
     setOut(res);
+    setOutKey(JSON.stringify(draft));
     setTab(2);
+  });
+  const discard = () => act('discard', async () => {
+    setDraft(saved);
+    if (state.plan.costs.length && state.plan.funds.length) {
+      setOut(await call('run', {}));
+      setOutKey(JSON.stringify(saved));
+    } else {
+      setOut(null);
+      setOutKey('');
+    }
   });
   const save = () => act('save', async () => {
     await call('savePlan', { plan: fromDraft(draft), baseVersion: state.planVersion });
-    await load();
+    const s = await load();
     setOut(await call('run', {}));
+    setOutKey(JSON.stringify(toDraft(s.plan)));
   });
   const followUp = (repairKey) => act('followup', async () => {
     const made = await call('createFollowUp', { plan: out.plan, repairKey });
@@ -416,8 +444,9 @@ function App() {
   });
   const receipt = () => act('receipt', async () => {
     await call('saveReceipt', { reviewedVersion: out?.fingerprint });
-    await load();
+    const s = await load();
     setOut(await call('run', {}));
+    setOutKey(JSON.stringify(toDraft(s.plan)));
     setTab(3);
   });
   const useDueDate = (costId, dueDate) => {
@@ -426,6 +455,7 @@ function App() {
     act('check', async () => {
       const res = await call('run', { plan: fromDraft(next) });
       setOut(res);
+      setOutKey(JSON.stringify(next));
       setTab(2);
     });
   };
@@ -438,8 +468,9 @@ function App() {
     }
     setConfirmReload(false);
     await call('loadExample', { replace: !empty });
-    await load();
+    const s = await load();
     setOut(await call('run', {}));
+    setOutKey(JSON.stringify(toDraft(s.plan)));
     setTab(2);
   });
 
@@ -466,8 +497,8 @@ function App() {
       <ButtonGroup>
         <Button appearance="primary" onClick={check} isDisabled={Boolean(busy)}>{busy === 'check' ? 'Checking...' : 'Check plan'}</Button>
         <Button onClick={save} isDisabled={Boolean(busy) || !dirty || (!state.canEditCosts && !state.canEditFunds)}>Save plan</Button>
-        <Button onClick={() => setDraft(saved)} isDisabled={Boolean(busy) || !dirty}>Discard changes</Button>
-        <Button onClick={receipt} isDisabled={Boolean(busy) || dirty || empty || !state.canEditCosts}>Save receipt</Button>
+        <Button onClick={discard} isDisabled={Boolean(busy) || !dirty}>Discard changes</Button>
+        <Button onClick={receipt} isDisabled={Boolean(busy) || dirty || stale || empty || !state.canEditCosts}>Save receipt</Button>
         {!empty && state.canEditFunds ? <Button appearance={confirmReload ? 'warning' : 'subtle'} onClick={example} isDisabled={Boolean(busy)}>{confirmReload ? 'Replace my plan with the example' : 'Reload example'}</Button> : null}
         {confirmReload ? <Button appearance="subtle" isDisabled={Boolean(busy)} onClick={() => setConfirmReload(false)}>Keep my plan</Button> : null}
       </ButtonGroup>
@@ -483,7 +514,7 @@ function App() {
         </TabList>
         <TabPanel>
           <Box paddingBlock="space.200">
-            <CostsEditor draft={draft} setDraft={setDraft} categories={state.categories} errors={errors} disabled={!state.canEditCosts} limit={state.limits.costs} dateNotes={out?.dateNotes} onUseDueDate={useDueDate} />
+            <CostsEditor draft={draft} setDraft={setDraft} categories={state.categories} errors={errors} disabled={!state.canEditCosts} limit={state.limits.costs} dateNotes={stale ? undefined : out?.dateNotes} onUseDueDate={useDueDate} />
           </Box>
         </TabPanel>
         <TabPanel>
@@ -494,7 +525,7 @@ function App() {
         </TabPanel>
         <TabPanel>
           <Box paddingBlock="space.200">
-            <Result out={out} siteUrl={siteUrl} canCreate={state.canCreateItems} canEditCosts={state.canEditCosts} followUps={followUps} onFollowUp={followUp} onUseDueDate={useDueDate} busy={busy} />
+            <Result out={out} stale={stale} siteUrl={siteUrl} canCreate={state.canCreateItems} canEditCosts={state.canEditCosts} followUps={followUps} onFollowUp={followUp} onUseDueDate={useDueDate} busy={busy} />
           </Box>
         </TabPanel>
         <TabPanel>

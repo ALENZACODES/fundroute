@@ -3,10 +3,12 @@ import { blockReasons, isEligible } from './eligibility.js';
 import { formatCents } from './money.js';
 
 // Pots that close first are used first, so money that is about to expire is not left idle.
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
 export function fundOrder(funds) {
   return funds
     .map((f, i) => ({ f, i }))
-    .sort((a, b) => (a.f.end < b.f.end ? -1 : a.f.end > b.f.end ? 1 : a.f.categories.length - b.f.categories.length || a.i - b.i))
+    .sort((a, b) => cmp(a.f.end, b.f.end) || a.f.categories.length - b.f.categories.length || cmp(a.f.id, b.f.id) || a.i - b.i)
     .map((x) => x.f.id);
 }
 
@@ -15,12 +17,31 @@ export function fundOrder(funds) {
 export function costOrder(costs) {
   return costs
     .map((c, i) => ({ c, i }))
-    .sort((a, b) => (a.c.date < b.c.date ? -1 : a.c.date > b.c.date ? 1 : a.i - b.i))
+    .sort((a, b) => cmp(a.c.date, b.c.date) || cmp(a.c.id, b.c.id) || a.i - b.i)
     .map((x) => x.c.id);
 }
 
-// plan must come from normalizePlan with no errors.
+// plan must come from normalizePlan with no errors. The answer does not depend on the order of the
+// rows: the solver always sees costs and pots sorted by id, and the result is put back in row order.
 export function allocate(plan) {
+  const byId = (a, b) => cmp(a.id, b.id);
+  const r = allocateSorted({ ...plan, costs: [...plan.costs].sort(byId), funds: [...plan.funds].sort(byId) });
+  const ci = new Map(plan.costs.map((c, i) => [c.id, i]));
+  const fi = new Map(plan.funds.map((f, i) => [f.id, i]));
+  r.allocations.sort((x, y) => fi.get(x.fundId) - fi.get(y.fundId) || ci.get(x.costId) - ci.get(y.costId));
+  r.perCost.sort((x, y) => ci.get(x.costId) - ci.get(y.costId));
+  r.perFund.sort((x, y) => fi.get(x.fundId) - fi.get(y.fundId));
+  for (const g of r.groups) {
+    g.costIds.sort((x, y) => ci.get(x) - ci.get(y));
+    g.fundIds.sort((x, y) => fi.get(x) - fi.get(y));
+    g.shortCostIds.sort((x, y) => ci.get(x) - ci.get(y));
+    g.idleFunds.sort((x, y) => fi.get(x.fundId) - fi.get(y.fundId));
+  }
+  r.groups.sort((x, y) => y.gapCents - x.gapCents || ci.get(x.costIds[0]) - ci.get(y.costIds[0]));
+  return r;
+}
+
+function allocateSorted(plan) {
   const { funds, costs } = plan;
   const F = funds.length;
   const C = costs.length;

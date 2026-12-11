@@ -385,3 +385,56 @@ test('a follow-up is not created without its explanation when Jira refuses the d
   await assert.rejects(h.createFollowUp({ context: ctx, payload: { repairKey } }), /Description/);
   assert.equal(created.length, 0);
 });
+
+const twoCosts = () => {
+  const p = simplePlan();
+  p.costs.push({ id: 'c2', label: 'Supplies', issueKey: '', category: 'Staff', date: '2027-04-01', amount: '100' });
+  return p;
+};
+
+test('a Browse-only user cannot change the funding rule note or anything else', async () => {
+  const { h, jira, data } = fakes();
+  await h.savePlan({ context: ctx, payload: { plan: simplePlan() } });
+  jira.perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: false, ADMINISTER_PROJECTS: false };
+  const before = JSON.stringify(data.get('plan:10000'));
+  const noted = simplePlan();
+  noted.funds[0].note = 'Rule source: grant letter, section 4';
+  await assert.rejects(h.savePlan({ context: ctx, payload: { plan: noted } }), /Only a project administrator can change funding pots/);
+  assert.equal(JSON.stringify(data.get('plan:10000')), before);
+  // An editor who is not an admin cannot change the note either.
+  jira.perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: true, ADMINISTER_PROJECTS: false };
+  await assert.rejects(h.savePlan({ context: ctx, payload: { plan: noted } }), /Only a project administrator/);
+  jira.perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: true, ADMINISTER_PROJECTS: true };
+  const saved = await h.savePlan({ context: ctx, payload: { plan: noted } });
+  assert.equal(saved.changed, true);
+  assert.equal(saved.plan.funds[0].note, 'Rule source: grant letter, section 4');
+});
+
+test('reordering rows is a saved change: it needs edit rights and moves the version', async () => {
+  const { h, jira } = fakes();
+  const first = await h.savePlan({ context: ctx, payload: { plan: twoCosts() } });
+  const flipped = twoCosts();
+  flipped.costs.reverse();
+  jira.perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: false, ADMINISTER_PROJECTS: false };
+  await assert.rejects(h.savePlan({ context: ctx, payload: { plan: flipped } }), /permission to edit work items/);
+  jira.perms = { BROWSE_PROJECTS: true, EDIT_ISSUES: true, ADMINISTER_PROJECTS: false };
+  const second = await h.savePlan({ context: ctx, payload: { plan: flipped } });
+  assert.equal(second.changed, true);
+  assert.notEqual(second.planVersion, first.planVersion);
+  assert.deepEqual(second.plan.costs.map((c) => c.id), ['c2', 'c1']);
+});
+
+test('a save made against the version from before a note or an order change is refused', async () => {
+  const { h } = fakes();
+  await h.savePlan({ context: ctx, payload: { plan: twoCosts() } });
+  const opened = (await h.getState({ context: ctx })).planVersion;
+  const noted = twoCosts();
+  noted.funds[0].note = 'changed by someone else';
+  await h.savePlan({ context: ctx, payload: { plan: noted } });
+  await assert.rejects(h.savePlan({ context: ctx, payload: { plan: twoCosts(), baseVersion: opened } }), /Someone else changed this plan/);
+  const afterNote = (await h.getState({ context: ctx })).planVersion;
+  const flipped = noted;
+  flipped.costs = [...flipped.costs].reverse();
+  await h.savePlan({ context: ctx, payload: { plan: flipped } });
+  await assert.rejects(h.savePlan({ context: ctx, payload: { plan: noted, baseVersion: afterNote } }), /Someone else changed this plan/);
+});

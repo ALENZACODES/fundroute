@@ -44,7 +44,8 @@ export function verifyAllocation(plan, result) {
     const seen = new Set();
     for (const g of result.groups) {
       const costs = g.costIds.map((id) => costById.get(id));
-      if (costs.some((c) => !c || seen.has(c.id))) {
+      // An unknown cost, a cost already used by an earlier group, or the same cost twice in this group.
+      if (costs.some((c) => !c || seen.has(c.id)) || new Set(g.costIds).size !== g.costIds.length) {
         groupsOk = false;
         continue;
       }

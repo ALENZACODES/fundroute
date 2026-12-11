@@ -14,3 +14,9 @@ export function canonicalPlan(plan) {
 export function fingerprint(plan) {
   return createHash('sha256').update(canonicalPlan(plan)).digest('hex').slice(0, 16);
 }
+
+// A version of the whole saved document: every field, including the funding rule notes, in the order
+// the rows are kept. Saves are checked against this, so a change of order or of a note is a change.
+export function revision(plan) {
+  return createHash('sha256').update(JSON.stringify({ costs: plan.costs, funds: plan.funds })).digest('hex').slice(0, 16);
+}

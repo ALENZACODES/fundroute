@@ -307,3 +307,34 @@ test('project page: Keep my plan is disabled while busy is set on the button', a
   const keep = button(r, 'Keep my plan');
   assert.equal(typeof keep.props.isDisabled, 'boolean');
 });
+
+test('project page: an edit marks the result out of date and blocks follow-ups; discarding reruns the saved plan', async () => {
+  const { r } = await mount('index.jsx');
+  await click(r, 'Load example');
+  const followUps = () => r.root.findAll((n) => n.type === 'Button' && [].concat(n.props.children).join('') === 'Create follow-up work item');
+  assert.ok(followUps().length > 0);
+  assert.ok(followUps().every((b) => b.props.isDisabled === false));
+  assert.doesNotMatch(text(r), /out of date/);
+
+  const eq = r.root.findAll((n) => n.type === 'Select' && n.props.isMulti)[1];
+  await act(async () => eq.props.onChange([...eq.props.value, { label: 'Contractors', value: 'Contractors' }]));
+  assert.match(text(r), /This result is out of date/);
+  assert.ok(followUps().every((b) => b.props.isDisabled === true));
+  assert.equal(button(r, 'Save receipt').props.isDisabled, true);
+
+  await click(r, 'Discard changes');
+  const t = text(r);
+  assert.doesNotMatch(t, /out of date/);
+  assert.match(t, /CAD 1,500.00 cannot be covered/);
+  assert.ok(followUps().every((b) => b.props.isDisabled === false));
+});
+
+test('project page: Check plan on the edited draft clears the out of date notice', async () => {
+  const { r } = await mount('index.jsx');
+  await click(r, 'Load example');
+  const eq = r.root.findAll((n) => n.type === 'Select' && n.props.isMulti)[1];
+  await act(async () => eq.props.onChange([...eq.props.value, { label: 'Contractors', value: 'Contractors' }]));
+  assert.match(text(r), /This result is out of date/);
+  await click(r, 'Check plan');
+  assert.doesNotMatch(text(r), /out of date/);
+});

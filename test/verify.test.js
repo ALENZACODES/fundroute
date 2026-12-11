@@ -40,3 +40,19 @@ test('catches totals that do not add up', () => {
   const { p, r } = base();
   assert.ok(failed(verifyAllocation(p, { ...r, allocatedCents: r.allocatedCents + 1 })).includes('Totals add up'));
 });
+
+test('rejects a shortage group that lists the same cost twice', () => {
+  const p = plan([fund('lab', ['Staff'], 10_000)], [cost('a', 'Staff', 10_000)]);
+  const bad = {
+    status: 'short',
+    demandCents: 10_000,
+    availableCents: 10_000,
+    allocatedCents: 0,
+    shortfallCents: 10_000,
+    allocations: [],
+    perCost: [{ costId: 'a', allocatedCents: 0, shortCents: 10_000 }],
+    perFund: [{ fundId: 'lab', paidCents: 0, leftCents: 10_000 }],
+    groups: [{ costIds: ['a', 'a'], fundIds: ['lab'], needCents: 20_000, eligibleCents: 10_000, gapCents: 10_000, shortCostIds: ['a'], idleFunds: [], sentence: 'x' }],
+  };
+  assert.ok(failed(verifyAllocation(p, bad)).length > 0);
+});

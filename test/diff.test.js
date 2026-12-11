@@ -37,3 +37,23 @@ test('reports how the result moved', () => {
     statusAfter: 'funded',
   });
 });
+
+import { revision } from '../src/engine/fingerprint.js';
+
+test('the saved-document revision covers notes, order and every field', () => {
+  const a = p();
+  assert.match(revision(a), /^[0-9a-f]{16}$/);
+  assert.equal(revision(a), revision(structuredClone(a)));
+  assert.notEqual(revision(a), revision({ ...a, costs: [...a.costs].reverse() }));
+  assert.notEqual(revision(a), revision({ ...a, funds: [...a.funds].reverse() }));
+  assert.notEqual(revision(a), revision({ ...a, funds: a.funds.map((f, i) => (i ? f : { ...f, note: 'Rule text from the grant letter' })) }));
+});
+
+test('a changed funding rule note shows up as a fund change', () => {
+  const a = p();
+  const b = { ...a, funds: a.funds.map((f, i) => (i ? f : { ...f, note: 'New rule source' })) };
+  const d = diffPlans(a, b);
+  assert.equal(d.changed, true);
+  assert.equal(d.funds.length, 1);
+  assert.match(d.funds[0].text, /note/i);
+});
