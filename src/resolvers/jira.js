@@ -98,7 +98,11 @@ async function createOne(projectKey, typeId, item) {
       summary: item.summary,
     };
     if (!dropped.has('description')) {
-      fields.description = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: item.text }] }] };
+      fields.description = {
+        type: 'doc',
+        version: 1,
+        content: String(item.text).split('\n').filter(Boolean).map((line) => ({ type: 'paragraph', content: [{ type: 'text', text: line }] })),
+      };
     }
     if (item.label && !dropped.has('labels')) fields.labels = [item.label];
     if (item.dueDate && !dropped.has('duedate')) fields.duedate = item.dueDate;

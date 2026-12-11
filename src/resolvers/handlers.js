@@ -214,7 +214,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       const out = await compute(jira, project.key, await readPlan(project.id), await readLatestReceipt(project.id));
       if (out.state !== 'ok') throw new UserError('The saved plan cannot be run yet. Fix the inputs first.', out.errors || out.problems);
       if (payload?.reviewedVersion && payload.reviewedVersion !== out.fingerprint) {
-        throw new UserError('The saved plan has changed since you checked it, so no receipt was saved. Check the plan again, then save the receipt.');
+        throw new UserError('A receipt records the saved plan, and the saved plan is not the one you just checked. Save your changes or reload the page, press Check plan, then save the receipt.');
       }
       const receipt = {
         id: `r${Date.parse(now())}-${newId()}`,
@@ -254,7 +254,11 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       }
       const missing = EXAMPLE_ISSUES.filter((it) => !keys[it.ref]);
       if (missing.length) {
-        const found = await jira.findExampleIssues(project.key);
+        // The search only avoids duplicates, so a failure other than a sign in problem is not fatal.
+        const found = await jira.findExampleIssues(project.key).catch((e) => {
+          if (e?.status === 401) throw e;
+          return [];
+        });
         for (const it of missing) {
           const hit = found.find((e) => e.summary === it.summary);
           if (hit) keys[it.ref] = hit.key;
@@ -311,8 +315,8 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         `Suggested change: ${repair.sentence}`,
         "FundRoute does not change the plan by itself. Get the funder's approval before the plan is edited.",
         `Made from a FundRoute check run on ${friendlyDate(now().slice(0, 10))}.`,
-      ].join(' ');
-      const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]);
+      ].join('\n');
+      const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]).catch((error) => ({ keys: [], error }));
       if (created.error) {
         const latest = (await store.get(followUpsKey(project.id))) || {};
         if (latest[memoKey]?.claim === claim) { delete latest[memoKey]; await store.set(followUpsKey(project.id), latest); }

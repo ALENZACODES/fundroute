@@ -71,9 +71,10 @@ Every result comes from this fixed calculation. The app makes no calls outside J
 
 - Modules: `jira:projectPage` (UI Kit), `jira:issuePanel` (UI Kit), and one resolver function.
 - Storage: Forge key value storage (`@forge/kvs`). Per project: one plan, a short list of the last 10 receipts, each receipt as its own value (so ten receipts can never push one value past the size limit of a single storage value), the keys of the example work items, and the follow-ups already made.
-- Jira calls are made as the signed in user (`asUser`), so FundRoute never shows a work item the person could not open:
+- Jira calls are made as the signed in user (`asUser`), so FundRoute never shows the title or status of a work item the person could not open:
   - permissions for the project, to decide who may edit;
   - each linked work item, to show its title and status and to make sure it exists and belongs to this project;
+  - the project's work item types, read once before creating a work item, and a search for work items labelled `fundroute-example`, used only to avoid duplicates when Load example is pressed;
   - creating the example work items, only when someone presses Load example, and one follow-up work item only when someone presses Create follow-up work item.
 - Scopes: `storage:app`, `read:jira-work`, `write:jira-work`. No egress, no licensing.
 - Who can do what: anyone who can browse the project can open the page and check plans, as long as they can also open every work item the plan links to (see the next point). Editing cost lines and saving receipts needs permission to edit work items. Editing funding pots needs project administration. Loading the example needs project administration and permission to create work items. Creating a follow-up needs permission to create work items.
@@ -125,7 +126,7 @@ Judges: install FundRoute with the installation link on the Devpost entry, then 
 
 ## Limits of this version
 
-- Saving checks the version you saw. A receipt is saved only if the saved plan is still the one whose result you checked. A plan save is refused if someone else changed the plan after you opened it. Two clicks on the same suggestion make one follow-up work item. Forge storage has no atomic compare and swap, so the receipt list and the follow-up claim are written, read back and retried; if two people save in the very same instant, the app asks one of them to try again instead of overwriting.
+- Saving checks the version you saw. A receipt is saved only if the saved plan is still the one whose result you checked. A plan save is refused if someone else changed the plan after you opened it. Two clicks on the same suggestion make one follow-up work item. Forge storage has no atomic compare and swap, so the receipt list and the follow-up claim are written, read back and retried. That narrows the window but does not close it: two saves in the very same instant can still leave only the later one.
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
 - The app was deployed to Forge production and installed on a developer Jira site on December 10, 2026. Checked there by hand: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. The contractor comparison after the funder agrees was also run there and is shown in the demo video. Not yet done: an install by a second account on another site, other project types, and issue level security. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.

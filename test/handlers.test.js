@@ -320,7 +320,7 @@ test('a receipt is refused when the saved plan changed after the result was revi
   await h.savePlan({ context: ctx, payload: { plan: simplePlan() } });
   const reviewed = (await h.run({ context: ctx, payload: {} })).fingerprint;
   await h.savePlan({ context: ctx, payload: { plan: simplePlan('FR-1', '900') } });
-  await assert.rejects(h.saveReceipt({ context: ctx, payload: { reviewedVersion: reviewed } }), /changed since you checked it/);
+  await assert.rejects(h.saveReceipt({ context: ctx, payload: { reviewedVersion: reviewed } }), /is not the one you just checked/);
   const now = (await h.run({ context: ctx, payload: {} })).fingerprint;
   const { receipt } = await h.saveReceipt({ context: ctx, payload: { reviewedVersion: now } });
   assert.equal(receipt.fingerprint, now);
