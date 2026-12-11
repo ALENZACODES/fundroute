@@ -451,6 +451,7 @@ function App() {
           {dirty ? <Lozenge appearance="moved">unsaved changes</Lozenge> : <Lozenge>saved</Lozenge>}
         </Inline>
         <Text>Can these funding pots pay for these costs, within each pot's rules? If not, which costs are stuck, and why.</Text>
+        <Text>Everyone who can browse this project can see the funding plan, including cost labels and amounts.</Text>
       </Stack>
 
       {empty ? (

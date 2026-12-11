@@ -123,7 +123,7 @@ async function createOne(projectKey, typeId, item) {
       dropped.add('labels');
       continue;
     }
-    if (res.status === 400 && body?.errors?.description && !dropped.has('description')) {
+    if (res.status === 400 && body?.errors?.description && !item.requireDescription && !dropped.has('description')) {
       dropped.add('description');
       continue;
     }

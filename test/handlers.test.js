@@ -367,3 +367,21 @@ test('a failed create releases the claim and a sign in error reaches Forge', asy
   await h.createFollowUp({ context: ctx, payload: { repairKey } });
   assert.equal(created.length, 1);
 });
+
+test('the version checks cannot be skipped by leaving the version out', async () => {
+  const { h } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: simplePlan() } });
+  for (const v of [undefined, null, '']) {
+    await assert.rejects(h.savePlan({ context: ctx, payload: { plan: simplePlan('FR-1', '900'), baseVersion: v } }), /Someone else changed this plan/);
+    await assert.rejects(h.saveReceipt({ context: ctx, payload: { reviewedVersion: v } }), /is not the one you just checked/);
+  }
+});
+
+test('a follow-up is not created without its explanation when Jira refuses the description', async () => {
+  const { h, jira, created } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: shortPlan() } });
+  const repairKey = (await h.run({ context: ctx, payload: {} })).repairs.find((r) => r.kind === 'cost date').key;
+  jira.createError = new (await import('../src/resolvers/errors.js')).UserError('Jira said: Description is required.');
+  await assert.rejects(h.createFollowUp({ context: ctx, payload: { repairKey } }), /Description/);
+  assert.equal(created.length, 0);
+});

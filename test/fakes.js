@@ -44,5 +44,20 @@ export function fakes({ perms = ALL, issues = {} } = {}) {
   };
   let clock = Date.parse('2026-11-26T22:00:00Z');
   const h = makeHandlers({ store, jira, now: () => new Date((clock += 60_000)).toISOString() });
+  // The page always sends the version it loaded or checked. The tests do the same unless a test
+  // passes its own value (or null) to check what the server does with it.
+  const rawSave = h.savePlan, rawReceipt = h.saveReceipt;
+  h.savePlan = async (req) => {
+    const p = req.payload || {};
+    if ('baseVersion' in p) return rawSave(req);
+    const planVersion = (await h.getState({ context: req.context })).planVersion;
+    return rawSave({ ...req, payload: { ...p, baseVersion: planVersion } });
+  };
+  h.saveReceipt = async (req) => {
+    const p = req.payload || {};
+    if ('reviewedVersion' in p) return rawReceipt(req);
+    const out = await h.run({ context: req.context, payload: {} });
+    return rawReceipt({ ...req, payload: { ...p, reviewedVersion: out.fingerprint } });
+  };
   return { h, store, jira, data, created };
 }

@@ -50,13 +50,15 @@ You are a strict judge for Atlassian Codegeist 2026 on Devpost. Grade the FundRo
 
 **Project title:** FundRoute
 
+**Category:** Apps for Business Teams (finance). **Bonus prizes:** none.
+
 **Tagline (short):** Your grants add up. Their rules might not. FundRoute finds the money no allocation can cover, proves it in one sentence, and turns the fix into a Jira work item.
 
 ## Inspiration
 
 A community program often runs on several pots of money at once: a city grant, an equipment fund, a foundation grant. Each pot comes with rules. One pays only for staff and supplies, another only for equipment, a third ends on May 31. The budget sheet can show CAD 27,500 of costs and CAD 27,500 of funding and look fine, while the money that is left is the wrong kind of money for the costs that are left. Found late, that can mean a cost paid from money that was not allowed to cover it, or restricted money left unspent when a grant closes. Finding that out by hand means trying combinations of pots and costs until something fits, and a first come, first served approach can miss an allocation that does exist.
 
-The Canada Revenue Agency defines restricted funds as funds "tied to a specific use and not available for the general purposes of the organization" ([CRA glossary](https://www.canada.ca/en/revenue-agency/services/charities-giving/charities/charities-giving-glossary.html)). A grant that ends on a date works the same way: money left over after the end date is lost. Teams that plan work in Jira's business projects have this problem too, and the work itself is already planned there. FundRoute answers the funding question inside the project where the work lives.
+The Canada Revenue Agency defines restricted funds as funds "tied to a specific use and not available for the general purposes of the organization" ([CRA glossary](https://www.canada.ca/en/revenue-agency/services/charities-giving/charities/charities-giving-glossary.html)). A grant that ends on a date works the same way: money left over after the end date is usually lost or returned. The work itself is already planned in Jira, so the funding question belongs next to it. FundRoute answers the funding question inside the project where the work lives.
 
 ## What it does
 
@@ -129,7 +131,7 @@ Install with the installation link on a Jira Cloud site and follow the judge ste
 3. Press **Load example**. It creates six work items, labelled `fundroute-example` where the project allows labels (safe to delete afterwards), and a made up plan. The Result tab opens with the check already run and shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00.
 4. While the shortfall is still showing, press **Save receipt**. This is the baseline for the comparison later.
 5. Under **What would close the gap**, press **Create follow-up work item** on the first line, then open the new work item from the link. Return to FundRoute.
-If you tried **Use due date** on the hall rental note, press **Discard changes**, then **Check plan**, before the next step.
+Optional: on the hall rental note, press **Use due date**. It copies the work item's due date (June 15, 2027) into the planned date and reruns the check. Then press **Discard changes** and **Check plan** before the next step. (If your project has no Due date field, the due date is left off and this note does not appear.)
 6. On **Funding pots**, add **Contractors** to Example equipment fund and press **Check plan**. The plan is now fully funded, and the comparison shows CAD 1,500.00 more covered than the baseline receipt. Press **Save plan**, then **Save receipt**.
 7. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see how that work item is paid. On the site we tested, Forge panels do not open by themselves in the new Jira work item view.
 8. Optional, two minutes, in a second new project (FundRoute keeps one plan per project, so do not add these to the example). Create two work items. Add two costs dated within 2027, Staff CAD 100 and Equipment CAD 100, one per work item. Add two pots with CAD 100 left, open January 1 to December 31, 2027: one Staff only, one Staff and Equipment. Check plan: fully funded, CAD 200.00. Untick Equipment on the second pot and check again: the totals still balance and CAD 100.00 cannot be covered.
@@ -252,9 +254,10 @@ Every result comes from this fixed calculation. The app makes no calls outside J
 
 - Modules: `jira:projectPage` (UI Kit), `jira:issuePanel` (UI Kit), and one resolver function.
 - Storage: Forge key value storage (`@forge/kvs`). Per project: one plan, a short list of the last 10 receipts, each receipt as its own value (so ten receipts can never push one value past the size limit of a single storage value), the keys of the example work items, and the follow-ups already made.
-- Jira calls are made as the signed in user (`asUser`), so FundRoute never shows a work item the person could not open:
+- Jira calls are made as the signed in user (`asUser`), so FundRoute never shows the title or status of a work item the person could not open:
   - permissions for the project, to decide who may edit;
   - each linked work item, to show its title and status and to make sure it exists and belongs to this project;
+  - the project's work item types, read once before creating a work item, and a search for work items labelled `fundroute-example`, used only to avoid duplicates when Load example is pressed;
   - creating the example work items, only when someone presses Load example, and one follow-up work item only when someone presses Create follow-up work item.
 - Scopes: `storage:app`, `read:jira-work`, `write:jira-work`. No egress, no licensing.
 - Who can do what: anyone who can browse the project can open the page and check plans, as long as they can also open every work item the plan links to (see the next point). Editing cost lines and saving receipts needs permission to edit work items. Editing funding pots needs project administration. Loading the example needs project administration and permission to create work items. Creating a follow-up needs permission to create work items.
@@ -306,7 +309,7 @@ Judges: install FundRoute with the installation link on the Devpost entry, then 
 
 ## Limits of this version
 
-- Saving checks the version you saw. A receipt is saved only if the saved plan is still the one whose result you checked. A plan save is refused if someone else changed the plan after you opened it. Two clicks on the same suggestion make one follow-up work item. Forge storage has no atomic compare and swap, so the receipt list and the follow-up claim are written, read back and retried; if two people save in the very same instant, the app asks one of them to try again instead of overwriting.
+- Saving checks the version you saw. A receipt is saved only if the saved plan is still the one whose result you checked. A plan save is refused if someone else changed the plan after you opened it. Two clicks on the same suggestion make one follow-up work item. Forge storage has no atomic compare and swap, so the receipt list and the follow-up claim are written, read back and retried. That narrows the window but does not close it: two saves in the very same instant can still leave only the later one.
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
 - The app was deployed to Forge production and installed on a developer Jira site on December 10, 2026. Checked there by hand: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. The contractor comparison after the funder agrees was also run there and is shown in the demo video. Not yet done: an install by a second account on another site, other project types, and issue level security. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.
@@ -416,11 +419,11 @@ While developing, `forge tunnel` runs the backend from this machine and shows it
 Status on December 10, 2026: the app is deployed to production and installed on one developer Jira site. Checked there by hand: the project page, Load example, the Result tab, the gap list, a follow-up work item, the allocation, Use due date, the checks, saving a receipt, the contractor comparison after the funder agrees, and the FundRoute funding panel. Not yet checked: items 3 and 4 below (other project types, issue level security), and an install by a second account. The automated tests use stand ins and a fake Jira. Fix what differs and note it in the submission.
 
 1. **Where the page appears.** Tab or under **More**, and what the site calls projects and work items (some Marketplace listings say "Spaces" and "Work items"). Match the wording in the page if needed.
-2. **UI Kit behaviour.** The installed type definitions list every prop the pages pass, and `Tabs` is controlled through `selected` and `onChange`. What is not known is how it renders: check that Check plan jumps to the Result tab, that each label focuses its field, that `Box` with both a background colour and `xcss` looks right, that element cells in the tables render, and that the six fields in a cost row do not look cramped on a narrow screen.
+2. **UI Kit behaviour.** The installed type definitions list every prop the pages pass, and `Tabs` is controlled through `selected` and `onChange`. On the production site on December 10, 2026 it rendered as expected. On another site, check that Check plan jumps to the Result tab, that each label focuses its field, that `Box` with both a background colour and `xcss` looks right, that element cells in the tables render, and that the six fields in a cost row do not look cramped on a narrow screen.
 3. **Creating work items.** The example creates work items with a label and a due date on the hall rental, and retries without the label or the due date if the project's create screen has no such field. A project with other required fields will refuse; the page then shows Jira's own message. Try it on both a team managed and a company managed project.
 4. **Issue level security.** A person who can browse the project but not one linked work item sees "inputs are incomplete". Confirm that is what happens.
 5. **Runtime.** `nodejs24.x` with `architecture: arm64` passed the offline manifest check. Confirm both at `forge deploy` and with the online `forge lint`.
-6. **Search lag.** The example remembers its work item keys, so a quick second load should not duplicate them. Try Load example, then Reload example straight away.
+6. **Search lag.** The example remembers its work item keys, so a quick second load should not duplicate them. On December 10, 2026 Reload example straight after Load example reused the same six work items and made no duplicates. Try it again on another site.
 
 ## 6. Production and the installation link
 
@@ -459,7 +462,7 @@ FundRoute runs inside your Jira Cloud site as an Atlassian Forge app.
 - **What it stores:** the plan for each project (cost lines, funding pots and their rules) and up to 10 saved receipts. Each receipt keeps the inputs, the result, the time it was saved and the Atlassian account id of the person who saved it. The app also remembers the keys of the example work items and follow-up work items it made.
 - **Where it is stored:** in Forge key value storage, which Atlassian hosts for the site where the app is installed.
 - **What it does not do:** it sends nothing to servers outside Jira, has no analytics or tracking of its own, uses no Forge language models, and does not sell or share data.
-- **Jira data:** it reads work items in the current project (key, summary, status and due date) and creates work items as the signed in person, using that person's Jira permissions.
+- **Jira data:** it reads the work items a plan links to (key, summary, status, assignee name, project and due date), reads the project's work item types, searches for work items labelled fundroute-example when Load example is pressed, and creates work items as the signed in person, using that person's Jira permissions.
 - **Removal:** after the app is uninstalled, Atlassian deletes FundRoute's Forge storage under its Forge data retention rules. Work items FundRoute created, such as the example and follow-up work items, stay in Jira until you delete them.
 
 Questions: https://github.com/ALENZACODES/fundroute/issues
@@ -607,7 +610,11 @@ async function createOne(projectKey, typeId, item) {
       summary: item.summary,
     };
     if (!dropped.has('description')) {
-      fields.description = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: item.text }] }] };
+      fields.description = {
+        type: 'doc',
+        version: 1,
+        content: String(item.text).split('\n').filter(Boolean).map((line) => ({ type: 'paragraph', content: [{ type: 'text', text: line }] })),
+      };
     }
     if (item.label && !dropped.has('labels')) fields.labels = [item.label];
     if (item.dueDate && !dropped.has('duedate')) fields.duedate = item.dueDate;
@@ -865,7 +872,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       const out = await compute(jira, project.key, await readPlan(project.id), await readLatestReceipt(project.id));
       if (out.state !== 'ok') throw new UserError('The saved plan cannot be run yet. Fix the inputs first.', out.errors || out.problems);
       if (payload?.reviewedVersion && payload.reviewedVersion !== out.fingerprint) {
-        throw new UserError('The saved plan has changed since you checked it, so no receipt was saved. Check the plan again, then save the receipt.');
+        throw new UserError('A receipt records the saved plan, and the saved plan is not the one you just checked. Save your changes or reload the page, press Check plan, then save the receipt.');
       }
       const receipt = {
         id: `r${Date.parse(now())}-${newId()}`,
@@ -905,7 +912,11 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       }
       const missing = EXAMPLE_ISSUES.filter((it) => !keys[it.ref]);
       if (missing.length) {
-        const found = await jira.findExampleIssues(project.key);
+        // The search only avoids duplicates, so a failure other than a sign in problem is not fatal.
+        const found = await jira.findExampleIssues(project.key).catch((e) => {
+          if (e?.status === 401) throw e;
+          return [];
+        });
         for (const it of missing) {
           const hit = found.find((e) => e.summary === it.summary);
           if (hit) keys[it.ref] = hit.key;
@@ -962,8 +973,8 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         `Suggested change: ${repair.sentence}`,
         "FundRoute does not change the plan by itself. Get the funder's approval before the plan is edited.",
         `Made from a FundRoute check run on ${friendlyDate(now().slice(0, 10))}.`,
-      ].join(' ');
-      const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]);
+      ].join('\n');
+      const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]).catch((error) => ({ keys: [], error }));
       if (created.error) {
         const latest = (await store.get(followUpsKey(project.id))) || {};
         if (latest[memoKey]?.claim === claim) { delete latest[memoKey]; await store.set(followUpsKey(project.id), latest); }

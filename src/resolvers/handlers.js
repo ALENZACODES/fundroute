@@ -128,7 +128,7 @@ const FOLLOW_UP_CLAIM_MS = 30000;
 
 export function makeHandlers({ store, jira, now = () => new Date().toISOString(), newId = () => randomBytes(6).toString('hex') }) {
   // Forge storage has no compare and swap, so shared lists are written, read back, and merged again
-  // if another request replaced them in between. This narrows the window to almost nothing.
+  // if another request replaced them in between. This catches many overlapping writes but is not atomic.
   async function updateList(key, id, build) {
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const current = (await store.get(key)) || [];
@@ -188,7 +188,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       if (errors.length) throw new UserError('Fix the highlighted fields before saving.', errors);
       const before = await readPlan(project.id);
       const beforeVersion = fingerprint(normalizePlan(before).plan);
-      if (payload?.baseVersion && payload.baseVersion !== beforeVersion) {
+      if (!payload?.baseVersion || payload.baseVersion !== beforeVersion) {
         throw new UserError('Someone else changed this plan after you opened it. Reload the page to see their version, then make your change again.');
       }
       const d = diffPlans(normalizePlan(before).plan, plan);
@@ -213,7 +213,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       await requirePermission(jira, project.key, 'EDIT_ISSUES', 'You need permission to edit work items to save a receipt.');
       const out = await compute(jira, project.key, await readPlan(project.id), await readLatestReceipt(project.id));
       if (out.state !== 'ok') throw new UserError('The saved plan cannot be run yet. Fix the inputs first.', out.errors || out.problems);
-      if (payload?.reviewedVersion && payload.reviewedVersion !== out.fingerprint) {
+      if (!payload?.reviewedVersion || payload.reviewedVersion !== out.fingerprint) {
         throw new UserError('A receipt records the saved plan, and the saved plan is not the one you just checked. Save your changes or reload the page, press Check plan, then save the receipt.');
       }
       const receipt = {
@@ -227,6 +227,9 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         allocations: out.result.allocations,
         verified: out.verification.ok,
       };
+      if (fingerprint(normalizePlan(await readPlan(project.id)).plan) !== out.fingerprint) {
+        throw new UserError('The saved plan changed while the receipt was being made, so no receipt was saved. Press Check plan, then save the receipt again.');
+      }
       await store.set(receiptKey(project.id, receipt.id), receipt);
       const short = { id: receipt.id, savedAt: receipt.savedAt, savedBy: receipt.savedBy, fingerprint: receipt.fingerprint, summary: receipt.summary };
       const before = await readReceipts(project.id);
@@ -316,7 +319,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         "FundRoute does not change the plan by itself. Get the funder's approval before the plan is edited.",
         `Made from a FundRoute check run on ${friendlyDate(now().slice(0, 10))}.`,
       ].join('\n');
-      const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text }]).catch((error) => ({ keys: [], error }));
+      const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text, requireDescription: true }]).catch((error) => ({ keys: [], error }));
       if (created.error) {
         const latest = (await store.get(followUpsKey(project.id))) || {};
         if (latest[memoKey]?.claim === claim) { delete latest[memoKey]; await store.set(followUpsKey(project.id), latest); }

@@ -10,7 +10,7 @@
 
 A community program often runs on several pots of money at once: a city grant, an equipment fund, a foundation grant. Each pot comes with rules. One pays only for staff and supplies, another only for equipment, a third ends on May 31. The budget sheet can show CAD 27,500 of costs and CAD 27,500 of funding and look fine, while the money that is left is the wrong kind of money for the costs that are left. Found late, that can mean a cost paid from money that was not allowed to cover it, or restricted money left unspent when a grant closes. Finding that out by hand means trying combinations of pots and costs until something fits, and a first come, first served approach can miss an allocation that does exist.
 
-The Canada Revenue Agency defines restricted funds as funds "tied to a specific use and not available for the general purposes of the organization" ([CRA glossary](https://www.canada.ca/en/revenue-agency/services/charities-giving/charities/charities-giving-glossary.html)). A grant that ends on a date works the same way: money left over after the end date is usually lost or returned. The work itself is already planned in Jira, so the funding question belongs next to it. FundRoute answers the funding question inside the project where the work lives.
+The Canada Revenue Agency defines restricted funds as funds "tied to a specific use and not available for the general purposes of the organization" ([CRA glossary](https://www.canada.ca/en/revenue-agency/services/charities-giving/charities/charities-giving-glossary.html)). Dates matter too: a pot cannot cover a cost dated outside the eligibility dates entered for it. The work itself is already planned in Jira, so the funding question belongs next to it. FundRoute answers the funding question inside the project where the work lives.
 
 ## What it does
 
@@ -29,7 +29,7 @@ On a project page you enter up to 20 cost lines (each linked to a work item, wit
 
 Everything in the example is made up and labelled as such: Load example creates six work items and a plan for an imaginary community kitchen where costs and funding both total CAD 27,500 and CAD 1,500 still cannot be covered.
 
-**How it compares.** On December 10, 2026 I searched the Atlassian Marketplace for Jira Cloud apps matching "grant", "restricted fund" and "budget". The "grant" and "restricted fund" results were about permissions and restricted fields. The top "budget" results, such as Budgety, Clerk Budgets and Financials for Jira, track planned and actual costs against budgets. In the first ten results of each search I did not find an app that checks whether several funding sources, each limited to certain cost categories and dates, can cover a plan together, or that explains a shortfall.
+**How it compares.** On December 10, 2026 I searched the Atlassian Marketplace for Jira Cloud apps matching "grant", "restricted fund" and "budget". The "grant" and "restricted fund" results were about permissions and restricted fields. The top "budget" results, such as Budgety, Clerk Budgets and Financials for Jira, track planned and actual costs against budgets. In the first ten results of each search I did not find an app that checks whether several funding sources, each limited to certain cost categories and dates, can cover a plan together, or that explains a shortfall. The queries, results and limits are recorded in docs/marketplace-review.md.
 
 ## How we built it
 

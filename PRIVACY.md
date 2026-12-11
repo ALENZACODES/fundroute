@@ -9,3 +9,4 @@ FundRoute runs inside your Jira Cloud site as an Atlassian Forge app.
 - **Removal:** after the app is uninstalled, Atlassian deletes FundRoute's Forge storage under its Forge data retention rules. Work items FundRoute created, such as the example and follow-up work items, stay in Jira until you delete them.
 
 Questions: https://github.com/ALENZACODES/fundroute/issues
+- **Who can see the plan:** everyone who can browse the project can see its funding plan, including cost labels and amounts linked to restricted work items. Do not type anything into a cost label that people with project access should not see.

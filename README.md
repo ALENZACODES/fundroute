@@ -49,8 +49,8 @@ Taken on a Jira Cloud site on December 10, 2026. All names and amounts are made 
 |---|---|
 | ![Result: the totals balance but CAD 1,500.00 cannot be covered](docs/screens/01-result-gap.png) | ![Suggestions to close the gap, with follow-up work items created](docs/screens/02-follow-up-created.png) |
 | The totals balance, yet CAD 1,500.00 cannot be covered. | Each suggestion can become a Jira follow-up. |
-| ![After the funder agrees, every cost can be paid](docs/screens/03-fully-funded.png) | ![The FundRoute funding panel on a work item](docs/screens/04-issue-panel.png) |
-| With one approved change, every cost is paid. | The panel on a work item shows how it is paid. |
+| ![After the funder agrees, every planned cost can be covered](docs/screens/03-fully-funded.png) | ![The FundRoute funding panel on a work item](docs/screens/04-issue-panel.png) |
+| In this made up example, adding Contractors makes every planned cost coverable. | The panel on a work item shows how it is covered. |
 
 ## How it works
 
@@ -65,7 +65,7 @@ When there is a shortfall, FundRoute reads the groups of costs and pots that are
 
 A separate checker, written without the solver or its helpers, rereads the rules and adds up the cents itself. It confirms that every allocated amount follows its pot's category and date rules, that no pot pays out more than it holds, that no cost is overpaid, that the totals add up, and, for a shortfall, that the groups prove no allocation could cover more. The page lists each check.
 
-Every result comes from this fixed calculation. The app makes no calls outside Jira and stores nothing outside Forge storage.
+Every result comes from this fixed calculation. FundRoute keeps its plans and receipts in Forge storage and creates example and follow-up work items in Jira. It uses no third-party backend.
 
 ## Forge and Jira
 
@@ -126,7 +126,7 @@ Judges: install FundRoute with the installation link on the Devpost entry, then 
 
 ## Limits of this version
 
-- Saving checks the version you saw. A receipt is saved only if the saved plan is still the one whose result you checked. A plan save is refused if someone else changed the plan after you opened it. Two clicks on the same suggestion make one follow-up work item. Forge storage has no atomic compare and swap, so the receipt list and the follow-up claim are written, read back and retried. That narrows the window but does not close it: two saves in the very same instant can still leave only the later one.
+- Saving checks the version you saw. The server refuses a receipt unless it is sent the version of the result you checked and the saved plan still matches it. A plan save needs the version you opened and is refused if someone else changed the plan after that. A suggestion that already has a follow-up reuses it, and two quick clicks usually make one. Forge storage has no atomic compare and swap, so the receipt list and the follow-up claim are written, read back and retried. That narrows the window but does not close it: two saves in the very same instant can still leave only the later one, and two requests racing for the same follow-up, or an interruption after Jira creates it, can still produce a duplicate.
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
 - The app was deployed to Forge production and installed on a developer Jira site on December 10, 2026. Checked there by hand: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. The contractor comparison after the funder agrees was also run there and is shown in the demo video. Not yet done: an install by a second account on another site, other project types, and issue level security. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.
