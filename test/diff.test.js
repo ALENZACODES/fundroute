@@ -57,3 +57,16 @@ test('a changed funding rule note shows up as a fund change', () => {
   assert.equal(d.funds.length, 1);
   assert.match(d.funds[0].text, /note/i);
 });
+
+test('a change of row order alone is listed in words', () => {
+  const a = p();
+  const costsFlipped = diffPlans(a, { ...a, costs: [...a.costs].reverse() });
+  assert.deepEqual(costsFlipped.costs.map((x) => x.text), ['Cost line order changed']);
+  assert.equal(costsFlipped.changed, true);
+  const fundsFlipped = diffPlans(a, { ...a, funds: [...a.funds].reverse() });
+  assert.deepEqual(fundsFlipped.funds.map((x) => x.text), ['Funding pot order changed']);
+  assert.equal(diffPlans(a, a).changed, false);
+  // Removing a row is not reported as a reorder.
+  const removed = diffPlans(a, { ...a, costs: a.costs.slice(1) });
+  assert.ok(!removed.costs.some((x) => x.change === 'reordered'));
+});

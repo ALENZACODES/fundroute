@@ -16,7 +16,7 @@ Criteria are quoted from the [Codegeist 2026 rules](https://codegeist2026.devpos
 
 - The answer is exact. A minimum cost flow in whole cents finds the most any allocation could cover ([src/engine/flow.js](src/engine/flow.js), [src/engine/allocate.js](src/engine/allocate.js)).
 - It checks itself. A separate checker, written without the solver, adds up the cents again, and a failed check blocks saving and follow-ups ([src/engine/verify.js](src/engine/verify.js)).
-- It is not one scripted path. 116 of 116 tests pass, including 400 random plans compared with a brute force answer ([test/allocate.test.js](test/allocate.test.js)), and the README's second plan gives two different results.
+- It is not one scripted path. 119 of 119 tests pass, including 400 random plans compared with a brute force answer ([test/allocate.test.js](test/allocate.test.js)), and the README's second plan gives two different results.
 - Guards on saved data: a receipt needs the version of the result that was checked, a plan save is refused if the plan changed after it was opened, and follow-ups use Forge's create-if-absent write. The README states the limits of these guards.
 - It runs in production on two Jira Cloud sites. On the second site (December 11, 2026), Load example, the CAD 1,500.00 uncovered result, a follow-up work item, a saved receipt and the work item panel all passed. The same Atlassian account did that install, so an install by another account, other project types and issue level security remain untested.
 

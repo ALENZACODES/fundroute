@@ -141,6 +141,18 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
     }
     throw new UserError('Another change was saving at the same moment. Try again.');
   }
+  // Wins the right to take over one old claim with a create-if-absent write. If an earlier request
+  // wrote the takeover record and then stopped, that record goes stale after the same 30 seconds, and
+  // a later request can take it over in turn with a record of its own. Returns true if this request won.
+  async function winTakeover(key, mine, depth = 0) {
+    if (await store.create(key, mine)) return true;
+    if (depth >= 20) return false;
+    const marker = await store.get(key);
+    if (!marker) return winTakeover(key, mine, depth + 1);
+    if (!marker.claimedAt || Date.parse(now()) - Date.parse(marker.claimedAt) < FOLLOW_UP_CLAIM_MS) return false;
+    return winTakeover(`${key}:take:${marker.claim || 'unknown'}`, mine, depth + 1);
+  }
+
   // Only return follow-up links for work items this person can open now.
   async function visibleFollowUps(projectId) {
     const memo = (await store.get(followUpsKey(projectId))) || {};
@@ -332,7 +344,7 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
         const staleId = cur ? cur.claim || cur.key || 'unknown' : 'gone';
         if (!cur && (await store.create(claimKey, mine))) {
           // The old claim disappeared in between and this request made a new one.
-        } else if (!(await store.create(`${claimKey}:take:${staleId}`, mine))) {
+        } else if (!(await winTakeover(`${claimKey}:take:${staleId}`, mine))) {
           throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
         } else {
           // Look again before replacing: the first request may have finished in the meantime.

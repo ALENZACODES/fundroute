@@ -501,3 +501,36 @@ test('two requests that find the same abandoned follow-up claim make one work it
   assert.equal(created.length, 1);
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
 });
+
+test('a takeover that stopped after writing its record can be recovered once that record is stale', async () => {
+  const { h, created, data } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: shortPlan() } });
+  const out = await h.run({ context: ctx, payload: {} });
+  const repairKey = out.repairs.find((r) => r.kind === 'cost date').key;
+  const { createHash } = await import('node:crypto');
+  const memoKey = `${repairKey}|${out.fingerprint}`;
+  const claimKey = `fuclaim:10000:${createHash('sha256').update(memoKey).digest('hex').slice(0, 24)}`;
+  data.set(claimKey, { claim: 'abandoned', claimedAt: '2026-11-01T00:00:00.000Z' });
+  // A recovery wrote its takeover record and then stopped.
+  data.set(`${claimKey}:take:abandoned`, { claim: 'stopped', claimedAt: '2026-11-01T00:05:00.000Z' });
+  const made = await h.createFollowUp({ context: ctx, payload: { repairKey } });
+  assert.ok(made.key);
+  assert.equal(created.length, 1);
+  const again = await h.createFollowUp({ context: ctx, payload: { repairKey } });
+  assert.equal(again.reused, true);
+  assert.equal(created.length, 1);
+});
+
+test('a takeover record that is still fresh keeps other requests waiting', async () => {
+  const { h, created, data } = fakes({ issues: { 'FR-1': issue('FR-1') } });
+  await h.savePlan({ context: ctx, payload: { plan: shortPlan() } });
+  const out = await h.run({ context: ctx, payload: {} });
+  const repairKey = out.repairs.find((r) => r.kind === 'cost date').key;
+  const { createHash } = await import('node:crypto');
+  const memoKey = `${repairKey}|${out.fingerprint}`;
+  const claimKey = `fuclaim:10000:${createHash('sha256').update(memoKey).digest('hex').slice(0, 24)}`;
+  data.set(claimKey, { claim: 'abandoned', claimedAt: '2026-11-01T00:00:00.000Z' });
+  data.set(`${claimKey}:take:abandoned`, { claim: 'running', claimedAt: '2099-01-01T00:00:00.000Z' });
+  await assert.rejects(h.createFollowUp({ context: ctx, payload: { repairKey } }), /already being made/);
+  assert.equal(created.length, 0);
+});

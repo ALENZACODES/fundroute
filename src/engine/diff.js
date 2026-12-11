@@ -41,6 +41,14 @@ function diffList(before, after, fields, nameOf) {
 export function diffPlans(before, after) {
   const costs = diffList(before.costs, after.costs, COST_FIELDS, (c) => c.label || c.id);
   const funds = diffList(before.funds, after.funds, FUND_FIELDS, (f) => f.name || f.id);
+  // Rows that are in both plans but in a different order relative to each other.
+  const moved = (b, a) => {
+    const keep = new Set(a.map((x) => x.id));
+    const was = new Set(b.map((x) => x.id));
+    return JSON.stringify(b.filter((x) => keep.has(x.id)).map((x) => x.id)) !== JSON.stringify(a.filter((x) => was.has(x.id)).map((x) => x.id));
+  };
+  if (moved(before.funds, after.funds)) funds.push({ change: 'reordered', text: 'Funding pot order changed' });
+  if (moved(before.costs, after.costs)) costs.push({ change: 'reordered', text: 'Cost line order changed' });
   return { costs, funds, changed: costs.length + funds.length > 0 };
 }
 
