@@ -19,7 +19,7 @@ import {
   resultDelta,
   verifyAllocation,
 } from '../engine/index.js';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { fingerprint } from '../engine/fingerprint.js';
 
 import { UserError } from './errors.js';
@@ -35,6 +35,7 @@ const receiptsKey = (projectId) => `receipts:${projectId}`;
 const receiptKey = (projectId, id) => `receipt:${projectId}:${id}`;
 const exampleKey = (projectId) => `example:${projectId}`;
 const followUpsKey = (projectId) => `followups:${projectId}`;
+const followUpClaimKey = (projectId, memoKey) => `fuclaim:${projectId}:${createHash('sha256').update(memoKey).digest('hex').slice(0, 24)}`;
 
 function projectFrom(context) {
   const p = context?.extension?.project;
@@ -127,8 +128,9 @@ async function compute(jira, projectKey, plan, latest) {
 const FOLLOW_UP_CLAIM_MS = 30000;
 
 export function makeHandlers({ store, jira, now = () => new Date().toISOString(), newId = () => randomBytes(6).toString('hex') }) {
-  // Forge storage has no compare and swap, so shared lists are written, read back, and merged again
-  // if another request replaced them in between. This catches many overlapping writes but is not atomic.
+  // Shared lists use plain writes, so they are written, read back, and merged again if another request
+  // replaced them in between. This catches many overlapping writes but is not atomic. The follow-up
+  // claim does not use this: it uses the create-if-absent write (store.create).
   async function updateList(key, id, build) {
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const current = (await store.get(key)) || [];
@@ -303,15 +305,22 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       if (existing?.key && (await jira.getIssues([existing.key]))[existing.key]) {
         return { key: existing.key, title: existing.title, reused: true };
       }
-      // Claim this suggestion before creating, so two clicks at once make one work item.
+      // Claim this suggestion with Forge's create-if-absent write (store.create), so two requests at the
+      // same moment cannot both go on to create a work item.
       const claim = newId();
-      if (existing && !existing.key && Date.parse(now()) - Date.parse(existing.claimedAt) < FOLLOW_UP_CLAIM_MS) {
-        throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
-      }
-      await store.set(followUpsKey(project.id), { ...memo, [memoKey]: { claim, claimedAt: now() } });
-      const claimed = ((await store.get(followUpsKey(project.id))) || {})[memoKey];
-      if (claimed?.claim !== claim) {
-        throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
+      const mine = { claim, claimedAt: now() };
+      const claimKey = followUpClaimKey(project.id, memoKey);
+      if (!(await store.create(claimKey, mine))) {
+        const cur = await store.get(claimKey);
+        if (cur?.key && (await jira.getIssues([cur.key]))[cur.key]) return { key: cur.key, title: cur.title, reused: true };
+        if (cur && !cur.key && Date.parse(now()) - Date.parse(cur.claimedAt) < FOLLOW_UP_CLAIM_MS) {
+          throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
+        }
+        // An old claim whose request never finished, or a work item that has since been deleted.
+        await store.set(claimKey, mine);
+        if ((await store.get(claimKey))?.claim !== claim) {
+          throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
+        }
       }
       const text = [
         ...out.result.groups.map((g) => g.sentence),
@@ -321,11 +330,11 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       ].join('\n');
       const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text, requireDescription: true }]).catch((error) => ({ keys: [], error }));
       if (created.error) {
-        const latest = (await store.get(followUpsKey(project.id))) || {};
-        if (latest[memoKey]?.claim === claim) { delete latest[memoKey]; await store.set(followUpsKey(project.id), latest); }
+        if ((await store.get(claimKey))?.claim === claim) await store.delete(claimKey);
         throw created.error;
       }
       const key = created.keys[0];
+      await store.set(claimKey, { claim, key, title: repair.title });
       const next = { ...((await store.get(followUpsKey(project.id))) || memo) };
       delete next[memoKey];
       next[memoKey] = { key, title: repair.title };

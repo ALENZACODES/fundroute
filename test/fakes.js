@@ -6,7 +6,7 @@ export const ALL = { BROWSE_PROJECTS: true, EDIT_ISSUES: true, ADMINISTER_PROJEC
 
 export function fakes({ perms = ALL, issues = {} } = {}) {
   const data = new Map();
-  const store = { get: async (k) => structuredClone(data.get(k)), set: async (k, v) => void data.set(k, structuredClone(v)), delete: async (k) => void data.delete(k) };
+  const store = { get: async (k) => structuredClone(data.get(k)), set: async (k, v) => void data.set(k, structuredClone(v)), delete: async (k) => void data.delete(k), create: async (k, v) => { if (data.has(k)) return false; data.set(k, structuredClone(v)); return true; } };
   const created = [];
   const jira = {
     perms,
