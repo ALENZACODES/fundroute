@@ -77,14 +77,14 @@ On a project page you enter up to 20 cost lines (each linked to a work item, wit
 
 Everything in the example is made up and labelled as such: Load example creates six work items and a plan for an imaginary community kitchen where costs and funding both total CAD 27,500 and CAD 1,500 still cannot be covered.
 
-**How it compares.** On December 10, 2026 I searched the Atlassian Marketplace for Jira Cloud apps matching "grant", "restricted fund" and "budget". The "grant" and "restricted fund" results were about permissions and restricted fields. The top "budget" results, such as Budgety, Clerk Budgets and Financials for Jira, track planned and actual costs against budgets. In the first ten results of each search I did not find an app that checks whether several funding sources, each limited to certain cost categories and dates, can cover a plan together, or that explains a shortfall. The queries, results and limits are recorded in docs/marketplace-review.md.
+**How it compares.** On December 10, 2026 I searched the Atlassian Marketplace for Jira Cloud apps matching "grant", "restricted fund", "budget", "funding", "fund accounting", "grant management" and "cost allocation". The "grant" and "restricted fund" results were about permissions and restricted fields. The top "budget" results, such as Budgety, Clerk Budgets and Financials for Jira, track planned and actual costs against budgets. In the first ten results of each search I did not find an app that checks whether several funding sources, each limited to certain cost categories and dates, can cover a plan together, or that explains a shortfall. The queries, results and limits are recorded in docs/marketplace-review.md.
 
 ## How we built it
 
 - **The engine.** A minimum cost maximum flow on a network of pots and costs, in integer cents, so the result is exact and is the largest amount any allocation could cover. Two tie break rules keep it predictable: the pot that closes first pays first, and when money is short the costs planned later are left uncovered first. When there is a shortfall, the groups of costs and pots still blocked after the flow give the proof: each group's need is more than everything its allowed pots hold, and the group gaps add up to the whole shortfall.
 - **Forge.** Modules: `jira:projectPage` and `jira:issuePanel` (both UI Kit), and one resolver function. Storage: Forge key value storage, one plan per project and up to 10 receipts, each receipt as its own value. Jira calls are made as the signed in user (`asUser`): permissions, reading each linked work item, creating the example work items and creating a follow-up. Scopes: `storage:app`, `read:jira-work`, `write:jira-work`. No egress, no licensing, no calls outside Jira.
 - **Connected context.** Costs are tied to real work items. A cost linked to a work item that is missing, in another project or not visible to the person stops the result with "inputs are incomplete" instead of leaving a cost out and making a short plan look funded. Statuses and links come from Jira. The project always comes from the Forge context on the server, never from the page.
-- **Checked from two sides.** 100 automated tests, including 400 random small plans compared with a brute force answer worked out a different way (Hall's condition over every subset of costs), a checker that catches tampered results, handler tests against a fake Jira, and the page code of both UI Kit pages rendered against stand ins for the Forge libraries. The Forge CLI's own linter and bundlers pass.
+- **Checked from two sides.** 102 automated tests (two need the Forge CLI), including 400 random small plans compared with a brute force answer worked out a different way (Hall's condition over every subset of costs), a checker that catches tampered results, handler tests against a fake Jira, and the page code of both UI Kit pages rendered against stand ins for the Forge libraries. The Forge CLI's own linter and bundlers pass.
 
 ## Challenges we ran into
 
@@ -131,9 +131,11 @@ Install with the installation link on a Jira Cloud site and follow the judge ste
 3. Press **Load example**. It creates six work items, labelled `fundroute-example` where the project allows labels (safe to delete afterwards), and a made up plan. The Result tab opens with the check already run and shows why CAD 1,500.00 cannot be covered even though costs and funding both total CAD 27,500.00.
 4. While the shortfall is still showing, press **Save receipt**. This is the baseline for the comparison later.
 5. Under **What would close the gap**, press **Create follow-up work item** on the first line, then open the new work item from the link. Return to FundRoute.
-Optional: on the hall rental note, press **Use due date**. It copies the work item's due date (June 15, 2027) into the planned date and reruns the check. Then press **Discard changes** and **Check plan** before the next step. (If your project has no Due date field, the due date is left off and this note does not appear.)
 6. On **Funding pots**, add **Contractors** to Example equipment fund and press **Check plan**. The plan is now fully funded, and the comparison shows CAD 1,500.00 more covered than the baseline receipt. Press **Save plan**, then **Save receipt**.
 7. Open one of the example work items, click the app actions button (four small squares, named **View app actions**, just right of the work item title next to the **+** button), and choose **FundRoute funding** to see how that work item is paid. On the site we tested, Forge panels do not open by themselves in the new Jira work item view.
+
+Optional, after step 7: on the project page, open the Result tab and find the hall rental note, then press **Use due date**. It copies the work item's due date (June 15, 2027) into the planned date and reruns the check. Then press **Discard changes** and **Check plan** before the next step. (If your project has no Due date field, the due date is left off and this note does not appear.)
+
 8. Optional, two minutes, in a second new project (FundRoute keeps one plan per project, so do not add these to the example). Create two work items. Add two costs dated within 2027, Staff CAD 100 and Equipment CAD 100, one per work item. Add two pots with CAD 100 left, open January 1 to December 31, 2027: one Staff only, one Staff and Equipment. Check plan: fully funded, CAD 200.00. Untick Equipment on the second pot and check again: the totals still balance and CAD 100.00 cannot be covered.
 
 You need these permissions in the project: browse, create work items, edit work items (to save a receipt) and project administration (to load the example). Use a project whose ordinary work item type accepts Summary and Description on its create screen and has no other required fields. Labels and Due date are optional: FundRoute retries without them if Jira rejects those fields. A new team-managed project where you are the administrator is the simplest way to get that. The app has no settings page and connects to nothing outside Jira.
@@ -276,7 +278,7 @@ npm test
 npm run demo
 ```
 
-You should see `tests 100` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
+You should see `tests 102` and `fail 0` (2 of the tests use the Forge CLI and are skipped if it is not installed), then the example plan printed by `npm run demo`, starting with:
 
 ```
 == Made up example, as loaded
@@ -296,7 +298,7 @@ Judges: install FundRoute with the installation link on the Devpost entry, then 
 
 ## Tests
 
-`npm test` runs 100 tests with Node's built in test runner:
+`npm test` runs 102 tests with Node's built in test runner:
 
 - money parsing and formatting in cents, date checks, and validation of every field;
 - allocation cases: fully funded, the balanced but short case, a cost no pot may pay for, date window edges, splitting a cost to the cent, a case a first come, first served approach gets wrong, two separate shortages, tie break rules, and the full size of 5 pots and 20 costs;
@@ -309,7 +311,7 @@ Judges: install FundRoute with the installation link on the Devpost entry, then 
 
 ## Limits of this version
 
-- Saving checks the version you saw. The server refuses a receipt unless it is sent the version of the result you checked and the saved plan still matches it. A plan save needs the version you opened and is refused if someone else changed the plan after that. A suggestion that already has a follow-up reuses it, and two quick clicks usually make one. Forge storage has no atomic compare and swap, so the receipt list and the follow-up claim are written, read back and retried. That narrows the window but does not close it: two saves in the very same instant can still leave only the later one, and two requests racing for the same follow-up, or an interruption after Jira creates it, can still produce a duplicate.
+- Saving checks the version you saw. The server refuses a receipt unless it is sent the version of the result you checked and the saved plan still matches it. A plan save needs the version you opened and is refused if someone else changed the plan after that. A suggestion that already has a follow-up reuses it, and two requests at the same moment cannot both claim it. The follow-up claim uses Forge's create-if-absent write (`FAIL_IF_EXISTS`), so only one request can claim a suggestion. A claim left by a request that never finished is taken over after 30 seconds, which is not atomic. Plans and the receipt list use plain writes with a version check and a read back: two saves in the very same instant can still leave only the later one.
 - One plan per project, CAD only, up to 20 cost lines and 5 funding pots, and the 10 cost categories in the app (Staff, Contractors, Equipment, Supplies, Travel, Rent, Software, Outreach, Training, Administration).
 - The app was deployed to Forge production and installed on a developer Jira site on December 10, 2026. Checked there by hand: the project page, Load example, the Result tab with the CAD 1,500.00 shortfall, the what would close the gap list, creating a follow-up work item, the allocation table, Use due date, the six checks, saving a receipt, and the FundRoute funding panel on a work item. The contractor comparison after the funder agrees was also run there and is shown in the demo video. Not yet done: an install by a second account on another site, other project types, and issue level security. The automated tests run the Jira calls against a fake Jira that follows the REST calls the app makes.
 - Costs are divisible, so a cost can be split across pots. Matching requirements, indivisible invoices, tax, and cash flow timing are not modelled.
@@ -464,21 +466,25 @@ FundRoute runs inside your Jira Cloud site as an Atlassian Forge app.
 - **What it does not do:** it sends nothing to servers outside Jira, has no analytics or tracking of its own, uses no Forge language models, and does not sell or share data.
 - **Jira data:** it reads the work items a plan links to (key, summary, status, assignee name, project and due date), reads the project's work item types, searches for work items labelled fundroute-example when Load example is pressed, and creates work items as the signed in person, using that person's Jira permissions.
 - **Removal:** after the app is uninstalled, Atlassian deletes FundRoute's Forge storage under its Forge data retention rules. Work items FundRoute created, such as the example and follow-up work items, stay in Jira until you delete them.
+- **Who can see the plan:** everyone who can browse the project can see its funding plan, including cost labels and amounts linked to restricted work items. Do not type anything into a cost label that people with project access should not see.
 
 Questions: https://github.com/ALENZACODES/fundroute/issues
-- **Who can see the plan:** everyone who can browse the project can see its funding plan, including cost labels and amounts linked to restricted work items. Do not type anything into a cost label that people with project access should not see.
 
 ## docs/marketplace-review.md
 
 # Marketplace comparison
 
-Searched on December 10, 2026 with the Atlassian Marketplace REST search (`https://marketplace.atlassian.com/rest/2/addons?text=<query>&hosting=cloud&application=jira&limit=10`). Only the first ten results of each query were read, and only each app's listing summary, so this is a bounded check and not a survey of every app. A listing summary that does not mention a feature is not proof that the app lacks it.
+Searched on December 10, 2026 (the first three queries) and again later the same day (the last four) with the Atlassian Marketplace REST search (`https://marketplace.atlassian.com/rest/2/addons?text=<query>&hosting=cloud&application=jira&limit=10`). Only the first ten results of each query were read, and only each app's listing summary, so this is a bounded check and not a survey of every app. A listing summary that does not mention a feature is not proof that the app lacks it.
 
 | Query | Results 1 to 10 (listing summaries) | Relevant to category and date rules for funding pots? |
 |---|---|---|
 | grant | Customfield Editor for Jira; Custom Field Ambassadors; Github Access Automation for Jira; Access Governance Reporter; My Requests Extension for JSM; Permission Access Audit for Jira; Manage Users for Jira Cloud; Access Audit for Jira; AI Clearance; Dashboard Hub Pro | No. "Grant" here means permissions and access. |
 | restricted fund | Restrict Issue Types for Jira; Sealfield: Restricted Fields for Jira; Comment Defaults; SubRule; API Key Manager for Jira; Protected Fields; Secure Custom Fields for Jira; Secure Admin; Fieldify; Vera Electronic Signatures | No. "Restricted" here means access control. |
 | budget | Budgety for Jira; ESU - Progress Bars, Budget & Hierarchy Sum-Up; Clerk Budgets; Worklog360; Time & Cost Tracker for Jira; HawkBudget; OnBudget; Financials for Jira; Budget Dashboard; Budgeting and Cost Tracking by Zen | Closest. Their summaries describe tracking planned and actual cost, time or CAPEX and OPEX. None of the ten summaries mentions checking several restricted sources together against each cost's category and date. |
+| funding | Find Duplicates; Workforce Intelligence by Tempo; Dependency Map for Jira; My Requests Extension for JSM; TIK for Jira; Duplicate AI; OnePlan; Flow Time Report; Time Metrics Tracker; Trophies | No. Unrelated to restricted funding. |
+| fund accounting | Clients List for Jira CRM; Service Account Assistant; User Account Manager; Resurface; Users - User Management; Figma for Jira Pro; TIK for Jira; Real Signature; Salesforce (CRM) Importer for JSM Assets; Checklists for Jira | No. "Account" here means user or customer accounts. |
+| grant management | Xray; Zephyr; Asset Management for Jira; Extension for JSM; Structure by Tempo; Configuration Manager for Jira; Label Manager; Advanced Label Manager; Manage Users for Jira Cloud; Zephyr Essential | No. Test, asset and user management. |
+| cost allocation | Financial Manager - Jira Project Cost Tracking by Tempo; Cost Tracker; WorklogPRO; Budgety for Jira; Time & Cost Tracker for Jira; Worklog360; Team Allocation Visibility; License Cost Optimizer; Earned Value (EVM) & Project Cost Tracking by Aneto; Budgeting and Cost Tracking by Zen | Closest again, with the budget results. These track cost, time, CAPEX and OPEX against budgets. None of the listing summaries mentions category or date eligibility rules for several funding sources. |
 
 What remains uncertain: a listing summary is short, so one of these apps may do more than it says, and an app outside the first ten results may do this. FundRoute does not claim that no such app exists.
 
@@ -520,6 +526,37 @@ app:
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/240f902b-f7ac-4915-932b-784865367129
+```
+
+## src/resolvers/index.js
+
+```js
+import ResolverModule from '@forge/resolver';
+import { kvs } from '@forge/kvs';
+import { jira } from './jira.js';
+import { makeHandlers, safe } from './handlers.js';
+
+// @forge/resolver is CommonJS; this works whether the bundler hands back the class or the module.
+const Resolver = ResolverModule.default || ResolverModule;
+const handlers = makeHandlers({ store: {
+    get: (k) => kvs.get(k),
+    set: (k, v) => kvs.set(k, v),
+    delete: (k) => kvs.delete(k),
+    // Create only if the key is absent. Resolves false when another request already wrote it.
+    create: async (k, v) => {
+      try {
+        await kvs.set(k, v, { keyPolicy: 'FAIL_IF_EXISTS' });
+        return true;
+      } catch (e) {
+        if (e?.code === 'KEY_CONFLICT' || e?.responseDetails?.status === 409) return false;
+        throw e;
+      }
+    },
+  }, jira });
+const resolver = new Resolver();
+for (const [name, fn] of Object.entries(handlers)) resolver.define(name, safe(fn));
+
+export const handler = resolver.getDefinitions();
 ```
 
 ## src/resolvers/jira.js
@@ -692,7 +729,7 @@ import {
   resultDelta,
   verifyAllocation,
 } from '../engine/index.js';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { fingerprint } from '../engine/fingerprint.js';
 
 import { UserError } from './errors.js';
@@ -708,6 +745,7 @@ const receiptsKey = (projectId) => `receipts:${projectId}`;
 const receiptKey = (projectId, id) => `receipt:${projectId}:${id}`;
 const exampleKey = (projectId) => `example:${projectId}`;
 const followUpsKey = (projectId) => `followups:${projectId}`;
+const followUpClaimKey = (projectId, memoKey) => `fuclaim:${projectId}:${createHash('sha256').update(memoKey).digest('hex').slice(0, 24)}`;
 
 function projectFrom(context) {
   const p = context?.extension?.project;
@@ -800,8 +838,9 @@ async function compute(jira, projectKey, plan, latest) {
 const FOLLOW_UP_CLAIM_MS = 30000;
 
 export function makeHandlers({ store, jira, now = () => new Date().toISOString(), newId = () => randomBytes(6).toString('hex') }) {
-  // Forge storage has no compare and swap, so shared lists are written, read back, and merged again
-  // if another request replaced them in between. This catches many overlapping writes but is not atomic.
+  // Shared lists use plain writes, so they are written, read back, and merged again if another request
+  // replaced them in between. This catches many overlapping writes but is not atomic. The follow-up
+  // claim does not use this: it uses the create-if-absent write (store.create).
   async function updateList(key, id, build) {
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const current = (await store.get(key)) || [];
@@ -976,15 +1015,22 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       if (existing?.key && (await jira.getIssues([existing.key]))[existing.key]) {
         return { key: existing.key, title: existing.title, reused: true };
       }
-      // Claim this suggestion before creating, so two clicks at once make one work item.
+      // Claim this suggestion with Forge's create-if-absent write (store.create), so two requests at the
+      // same moment cannot both go on to create a work item.
       const claim = newId();
-      if (existing && !existing.key && Date.parse(now()) - Date.parse(existing.claimedAt) < FOLLOW_UP_CLAIM_MS) {
-        throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
-      }
-      await store.set(followUpsKey(project.id), { ...memo, [memoKey]: { claim, claimedAt: now() } });
-      const claimed = ((await store.get(followUpsKey(project.id))) || {})[memoKey];
-      if (claimed?.claim !== claim) {
-        throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
+      const mine = { claim, claimedAt: now() };
+      const claimKey = followUpClaimKey(project.id, memoKey);
+      if (!(await store.create(claimKey, mine))) {
+        const cur = await store.get(claimKey);
+        if (cur?.key && (await jira.getIssues([cur.key]))[cur.key]) return { key: cur.key, title: cur.title, reused: true };
+        if (cur && !cur.key && Date.parse(now()) - Date.parse(cur.claimedAt) < FOLLOW_UP_CLAIM_MS) {
+          throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
+        }
+        // An old claim whose request never finished, or a work item that has since been deleted.
+        await store.set(claimKey, mine);
+        if ((await store.get(claimKey))?.claim !== claim) {
+          throw new UserError('This follow-up is already being made. Wait a moment, then check the plan again to see its link.');
+        }
       }
       const text = [
         ...out.result.groups.map((g) => g.sentence),
@@ -994,11 +1040,11 @@ export function makeHandlers({ store, jira, now = () => new Date().toISOString()
       ].join('\n');
       const created = await jira.createWorkItems(project.key, [{ summary: repair.title, text, requireDescription: true }]).catch((error) => ({ keys: [], error }));
       if (created.error) {
-        const latest = (await store.get(followUpsKey(project.id))) || {};
-        if (latest[memoKey]?.claim === claim) { delete latest[memoKey]; await store.set(followUpsKey(project.id), latest); }
+        if ((await store.get(claimKey))?.claim === claim) await store.delete(claimKey);
         throw created.error;
       }
       const key = created.keys[0];
+      await store.set(claimKey, { claim, key, title: repair.title });
       const next = { ...((await store.get(followUpsKey(project.id))) || memo) };
       delete next[memoKey];
       next[memoKey] = { key, title: repair.title };
